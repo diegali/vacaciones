@@ -210,3 +210,15 @@ select {
     cursor: pointer;
     flex: 1;
 }
+
+.filtros {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.filtros select {
+    padding: 8px 4px;
+    font-size: .85rem;
+}

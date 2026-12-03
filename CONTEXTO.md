@@ -26,7 +26,7 @@ ESTADO ACTUAL: TODO FUNCIONANDO Y PROBADO
 
 INTERFAZ
 - Arriba: título y 3 pestañas (Gastos, Resumen, Cambio)
-- Pestaña Gastos: disponible por moneda (USD, CLP, ARS), botones "Cargar fondos" y "Agregar gasto", lista de gastos. Tocar un gasto lo abre para editarlo (mismo diálogo que "Agregar gasto", variable editandoId); botón ✕ lo borra.
+- Pestaña Gastos: disponible por moneda (USD, CLP, ARS), botones "Cargar fondos" y "Agregar gasto", filtros (categoría, quién, moneda: #fil-cat, #fil-quien, #fil-moneda) y lista de gastos. Tocar un gasto lo abre para editarlo (mismo diálogo que "Agregar gasto", variable editandoId); botón ✕ lo borra. Los filtros solo afectan la lista, no el disponible ni el resumen.
 - Pestaña Resumen: selector (Todo en USD / Todo en CLP / Todo en ARS / Solo gastos en USD / CLP / ARS); resumen por categoría y por día con barras. "Todo en X" convierte con las cotizaciones actuales.
 - Pestaña Cambio: cotizaciones (CLP por 1 USD y ARS por 1 USD, compartidas) y calculadora rápida (monto + moneda de origen, muestra los equivalentes en las otras dos).
 - Categorías: Comida, Nafta, Peaje, Alojamiento, Super, Compras, Otros
@@ -40,14 +40,14 @@ MODELO DE DATOS
   - documento `viaje/fondos` con USD, CLP, ARS (se cargan con increment()).
   - documento `viaje/cotizaciones` con CLP y ARS (unidades de cada moneda por 1 USD). Cualquier conversión pasa por USD: tasa(m) = 1 si USD, si no estado.cot[m].
   - colección `gastos` con: desc, monto, moneda, cat, quien, fecha (YYYY-MM-DD), creado (timestamp ms).
-- En app.js: objeto `estado = { fondos, gastos, cot }`; render() llama a renderCotizacion(), renderCalc(), renderResumen(), renderResumenDia() y actualiza saldos y lista; las listeners onSnapshot están en iniciarSync(); gastosResumen() arma los gastos (convertidos o no) según el selector del Resumen.
+- En app.js: objeto `estado = { fondos, gastos, cot }`; render() llama a renderCotizacion(), renderCalc(), renderResumen(), renderResumenDia() y actualiza saldos y lista (aplicando los filtros); las listeners onSnapshot están en iniciarSync(); gastosResumen() arma los gastos (convertidos o no) según el selector del Resumen.
 
 ESTRUCTURA DE ARCHIVOS
 - index.html (3 pestañas, secciones tab-gastos / tab-resumen / tab-cambio, 3 <dialog>: fondos, gasto, login)
 - css/style.css
 - js/firebase.js (exporta db con persistentLocalCache y auth)
 - js/app.js (type="module")
-- sw.js (caché "vacaciones-vN", red primero con respaldo en caché; subir el número de versión cada vez que cambio archivos; última usada: v11)
+- sw.js (caché "vacaciones-vN", red primero con respaldo en caché; subir el número de versión cada vez que cambio archivos; última usada: v12)
 - manifest.json
 - icons/icon-192.png e icons/icon-512.png
 
@@ -57,4 +57,4 @@ FIREBASE
 - Reglas de Firestore: solo pueden leer/escribir esos 2 emails.
 
 PRÓXIMO PASO
-4.7 Filtros en la lista de gastos (por categoría, quién, moneda, etc.)
+Completé todas las ideas pendientes (resumen por categoría y día, editar gastos, filtros, cotización, calculadora, ver todo en una moneda). Faltan definir nuevos retoques.

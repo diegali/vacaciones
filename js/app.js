@@ -140,11 +140,15 @@ function render() {
     });
 
     const lista = $('lista-gastos');
-    if (!estado.gastos.length) {
-        lista.innerHTML = '<p class="vacio">Todavía no hay gastos.</p>';
+    const fc = $('fil-cat').value, fq = $('fil-quien').value, fm = $('fil-moneda').value;
+    const visibles = estado.gastos.filter(g =>
+        (!fc || g.cat === fc) && (!fq || g.quien === fq) && (!fm || g.moneda === fm));
+    if (!visibles.length) {
+        lista.innerHTML = '<p class="vacio">' +
+            (estado.gastos.length ? 'No hay gastos con esos filtros.' : 'Todavía no hay gastos.') + '</p>';
         return;
     }
-    lista.innerHTML = [...estado.gastos]
+    lista.innerHTML = visibles
         .sort((a, b) => b.fecha.localeCompare(a.fecha) || b.creado - a.creado)
         .map(g => `
       <div class="gasto">
@@ -301,3 +305,6 @@ $('form-cot').onsubmit = (e) => {
 
 $('calc-monto').oninput = renderCalc;
 $('calc-moneda').onchange = renderCalc;
+
+// Filtros
+['fil-cat', 'fil-quien', 'fil-moneda'].forEach(id => { $(id).onchange = render; });
