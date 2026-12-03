@@ -120,7 +120,8 @@ function renderCalc() {
         return;
     }
     const usd = monto / tasa(de);
-    cont.innerHTML = MONEDAS.filter(m => m !== de).map(m => `
+    const orden = ['ARS', 'USD', 'CLP'];
+    cont.innerHTML = orden.filter(m => m !== de).map(m => `
     <div class="saldo">
       <span class="moneda">${m}</span>
       <span class="monto">${fmt(usd * tasa(m), m)}</span>
@@ -154,7 +155,7 @@ function render() {
       <div class="gasto">
         <div class="info" data-edit="${g.id}">
           ${esc(g.desc)}
-          <small>${g.cat} · ${g.quien} · ${g.fecha}</small>
+            <small>${g.cat} · ${g.quien} · ${g.fecha.split('-').reverse().join('-')}</small>
         </div>
         <div class="der">
           ${fmt(g.monto, g.moneda)} ${g.moneda}
@@ -193,6 +194,7 @@ $('btn-gasto').onclick = () => {
     $('g-titulo').textContent = 'Agregar gasto';
     $('form-gasto').reset();
     $('g-fecha').value = hoy();
+    ajustarQuien();
     $('dlg-gasto').showModal();
 };
 document.querySelectorAll('[data-cerrar]').forEach(b => {
@@ -209,21 +211,61 @@ $('form-fondos').onsubmit = async (e) => {
     $('dlg-fondos').close();
 };
 
+// Quién según categoría
+function ajustarQuien() {
+    const esCompras = $('g-cat').value === 'Compras';
+    const sel = $('g-quien');
+    if (esCompras) {
+        if (sel.value === 'General') sel.value = 'Diego';
+    } else {
+        sel.value = 'General';
+    }
+    sel.disabled = !esCompras;
+    sel.querySelector('option').disabled = esCompras; // opción "General"
+    actualizarReparto();
+}
+$('g-cat').onchange = ajustarQuien;
+
+// Mostrar reparto solo en Compras nuevas
+function actualizarReparto() {
+    const repartir = $('g-cat').value === 'Compras' && !editandoId;
+    $('reparto').hidden = !repartir;
+    $('g-monto').hidden = repartir;
+    $('g-monto').required = !repartir;
+    $('g-quien').hidden = repartir;
+}
+
 // Agregar gasto
 $('form-gasto').onsubmit = (e) => {
     e.preventDefault();
-    const datos = {
+    const base = {
         desc: $('g-desc').value.trim(),
-        monto: parseFloat($('g-monto').value),
         moneda: $('g-moneda').value,
         cat: $('g-cat').value,
-        quien: $('g-quien').value,
         fecha: $('g-fecha').value
     };
-    if (editandoId) {
-        setDoc(doc(db, 'gastos', editandoId), datos, { merge: true });
+    if (base.cat === 'Compras' && !editandoId) {
+        const partes = ['Diego', 'Lau', 'Juli']
+            .map(q => ({ quien: q, monto: parseFloat($('r-' + q).value) }))
+            .filter(p => p.monto > 0);
+        if (!partes.length) {
+            alert('Cargá al menos un monto.');
+            return;
+        }
+        partes.forEach((p, i) => {
+            addDoc(collection(db, 'gastos'), { ...base, ...p, creado: Date.now() + i });
+        });
     } else {
-        addDoc(collection(db, 'gastos'), { ...datos, creado: Date.now() });
+        const datos = {
+            ...base,
+            monto: parseFloat($('g-monto').value),
+            quien: $('g-quien').value
+        };
+        if (editandoId) {
+            setDoc(doc(db, 'gastos', editandoId), datos, { merge: true });
+        } else {
+            addDoc(collection(db, 'gastos'), { ...datos, creado: Date.now() });
+        }
     }
     editandoId = null;
     e.target.reset();
@@ -248,6 +290,7 @@ $('lista-gastos').onclick = (e) => {
     $('g-moneda').value = g.moneda;
     $('g-cat').value = g.cat;
     $('g-quien').value = g.quien;
+    ajustarQuien();
     $('g-fecha').value = g.fecha;
     $('dlg-gasto').showModal();
 };

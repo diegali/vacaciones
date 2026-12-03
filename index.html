@@ -38,13 +38,11 @@
             <label>Categoría
                 <select id="fil-cat">
                     <option value="">Todas</option>
-                    <option>Comida</option>
-                    <option>Nafta</option>
-                    <option>Peaje</option>
-                    <option>Alojamiento</option>
-                    <option>Super</option>
+                    <option>Diario</option>
                     <option>Compras</option>
-                    <option>Otros</option>
+                    <option>Nafta</option>
+                    <option>Viaje</option>
+                    <option>Alojamiento</option>
                 </select>
             </label>
             <label>Quién
@@ -135,14 +133,17 @@
                 </select>
             </div>
             <select id="g-cat">
-                <option>Comida</option>
-                <option>Nafta</option>
-                <option>Peaje</option>
-                <option>Alojamiento</option>
-                <option>Super</option>
+                <option>Diario</option>
                 <option>Compras</option>
-                <option>Otros</option>
+                <option>Nafta</option>
+                <option>Viaje</option>
+                <option>Alojamiento</option>
             </select>
+            <div id="reparto" hidden>
+                <input id="r-Diego" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Monto Diego">
+                <input id="r-Lau" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Monto Lau">
+                <input id="r-Juli" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Monto Juli">
+            </div>
             <div class="fila">
                 <select id="g-quien">
                     <option>General</option>
