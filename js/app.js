@@ -145,3 +145,8 @@ $('form-login').onsubmit = async (e) => {
 };
 
 render();
+
+// Service worker
+if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js');
+}
