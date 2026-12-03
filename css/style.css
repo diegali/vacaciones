@@ -230,3 +230,38 @@ select {
     font-size: .75rem;
     color: #94a3b8;
 }
+
+#res-agrupar {
+    margin-bottom: 16px;
+}
+
+.pres-card {
+    margin-bottom: 24px;
+}
+
+.pres-lin {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-top: 10px;
+}
+
+.pres-lin>span:last-child {
+    text-align: right;
+}
+
+.pres-lin small {
+    display: block;
+    color: #94a3b8;
+    font-size: .8rem;
+}
+
+.acciones {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.acciones .principal {
+    grid-column: 1 / -1;
+}

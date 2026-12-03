@@ -27,10 +27,12 @@
             <div class="saldo"><span class="moneda">CLP</span><span class="monto" id="saldo-CLP">$ 0</span></div>
             <div class="saldo"><span class="moneda">ARS</span><span class="monto" id="saldo-ARS">$ 0</span></div>
         </div>
+        <p id="reservado" class="vacio"></p>
 
         <div class="acciones">
             <button id="btn-fondos" class="sec">+ Cargar fondos</button>
-            <button id="btn-gasto">+ Agregar gasto</button>
+            <button id="btn-editar-fondos" class="sec">Editar fondos</button>
+            <button id="btn-gasto" class="principal">+ Agregar gasto</button>
         </div>
 
         <h2>Gastos</h2>
@@ -77,9 +79,29 @@
             <option value="CLP">Solo gastos en CLP</option>
             <option value="ARS">Solo gastos en ARS</option>
         </select>
+        <select id="res-agrupar">
+            <option value="cat">Ver por categoría</option>
+            <option value="quien">Ver por quién</option>
+        </select>
         <div id="resumen-cat"></div>
         <h2>Por día</h2>
         <div id="resumen-dia"></div>
+        <h2>Presupuesto</h2>
+        <div id="presupuesto"></div>
+        <details>
+            <summary>Definir presupuesto</summary>
+            <form id="form-pres">
+                <input id="p-Diario" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Diario (USD)">
+                <input id="p-Compras" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Compras (USD)">
+                <label>Inicio del viaje
+                    <input id="p-inicio" type="date">
+                </label>
+                <label>Fin del viaje
+                    <input id="p-fin" type="date">
+                </label>
+                <button type="submit">Guardar presupuesto</button>
+            </form>
+        </details>
     </section>
 
     <section id="tab-cambio" class="panel" hidden>
@@ -113,6 +135,25 @@
                 <option>ARS</option>
             </select>
             <input id="f-monto" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Monto" required>
+            <div class="fila">
+                <button type="button" class="sec" data-cerrar>Cancelar</button>
+                <button type="submit">Guardar</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="dlg-editar-fondos">
+        <form id="form-editar-fondos">
+            <h2>Editar fondos</h2>
+            <label>USD
+                <input id="ef-USD" type="number" step="0.01" inputmode="decimal">
+            </label>
+            <label>CLP
+                <input id="ef-CLP" type="number" step="0.01" inputmode="decimal">
+            </label>
+            <label>ARS
+                <input id="ef-ARS" type="number" step="0.01" inputmode="decimal">
+            </label>
             <div class="fila">
                 <button type="button" class="sec" data-cerrar>Cancelar</button>
                 <button type="submit">Guardar</button>

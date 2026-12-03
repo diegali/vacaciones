@@ -13,7 +13,7 @@ const hoy = () => new Date().toLocaleDateString('en-CA');
 const esc = (s) => s.replace(/[&<>"']/g, c =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-let estado = { fondos: { USD: 0, CLP: 0, ARS: 0 }, gastos: [], cot: { CLP: 0, ARS: 0 } };
+let estado = { fondos: { USD: 0, CLP: 0, ARS: 0 }, gastos: [], cot: { CLP: 0, ARS: 0 }, pres: { Diario: 0, Compras: 0, inicio: '', fin: '' } };
 let desuscribir = [];
 let editandoId = null;
 
@@ -59,7 +59,8 @@ function renderResumen() {
     }
 
     const porCat = {};
-    gastos.forEach(g => { porCat[g.cat] = (porCat[g.cat] || 0) + g.monto; });
+    const campo = $('res-agrupar').value;
+    gastos.forEach(g => { porCat[g[campo]] = (porCat[g[campo]] || 0) + g.monto; });
     const total = gastos.reduce((s, g) => s + g.monto, 0);
 
     cont.innerHTML =
@@ -128,11 +129,84 @@ function renderCalc() {
     </div>`).join('');
 }
 
+function renderPresupuesto() {
+    // Cargar los campos con lo guardado (si el desplegable está cerrado)
+    if (!$('form-pres').closest('details').open) {
+        [['p-Diario', 'Diario'], ['p-Compras', 'Compras'], ['p-inicio', 'inicio'], ['p-fin', 'fin']]
+            .forEach(([id, k]) => { $(id).value = estado.pres[k] || ''; });
+    }
+
+    const cont = $('presupuesto');
+    if (!estado.cot.CLP || !estado.cot.ARS) {
+        cont.innerHTML = '<p class="vacio">Primero cargá las cotizaciones en la pestaña Cambio.</p>';
+        return;
+    }
+    const cats = ['Diario', 'Compras'].filter(c => estado.pres[c] > 0);
+    if (!cats.length) {
+        cont.innerHTML = '<p class="vacio">Todavía no definiste un presupuesto.</p>';
+        return;
+    }
+
+    cont.innerHTML = cats.map(c => {
+        const pres = estado.pres[c];
+        const gastado = estado.gastos
+            .filter(g => g.cat === c)
+            .reduce((s, g) => s + g.monto / tasa(g.moneda), 0);
+        const quedan = pres - gastado;
+        const pct = Math.min(gastado / pres * 100, 100).toFixed(1);
+        const rojo = quedan < 0 ? 'color:#f87171' : '';
+        const colorBarra = quedan < 0 ? 'background:#f87171' : '';
+
+        let porDia = '';
+        const { inicio, fin } = estado.pres;
+        if (c === 'Diario' && inicio && fin) {
+            const desde = hoy() > inicio ? hoy() : inicio;
+            const dias = Math.round((new Date(fin + 'T00:00:00') - new Date(desde + 'T00:00:00')) / 86400000) + 1;
+            if (dias > 0) {
+                const pd = quedan / dias;
+                porDia = `<div class="pres-lin" style="${rojo}"><span>Por día (${dias} días)</span>
+                  <span>${fmt(pd, 'USD')} USD<small>${fmt(pd * tasa('CLP'), 'CLP')} CLP</small></span></div>`;
+            }
+        }
+
+        return `
+        <div class="pres-card">
+          <div class="res-top"><span>${c}</span><span>${fmt(gastado, 'USD')} de ${fmt(pres, 'USD')} USD</span></div>
+          <div class="res-barra"><span style="width:${pct}%;${colorBarra}"></span></div>
+          <div class="pres-lin" style="${rojo}"><span>Quedan</span>
+            <span>${fmt(quedan, 'USD')} USD<small>${fmt(quedan * tasa('CLP'), 'CLP')} CLP</small></span></div>
+          ${porDia}
+        </div>`;
+    }).join('');
+}
+
+function renderReservado() {
+    const el = $('reservado');
+    const cats = ['Diario', 'Compras'].filter(c => estado.pres[c] > 0);
+    if (!cats.length || !estado.cot.CLP || !estado.cot.ARS) {
+        el.textContent = '';
+        return;
+    }
+    const reservado = cats.reduce((total, c) => {
+        const gastado = estado.gastos
+            .filter(g => g.cat === c)
+            .reduce((s, g) => s + g.monto / tasa(g.moneda), 0);
+        return total + Math.max(estado.pres[c] - gastado, 0);
+    }, 0);
+    const libre = saldo('USD') - reservado;
+    const rojo = libre < 0 ? ' style="color:#f87171"' : '';
+    el.innerHTML = `Reservado para presupuesto: ${fmt(reservado, 'USD')} USD<br>
+      Libre: <span${rojo}>${fmt(libre, 'USD')} USD</span>`;
+}
+
 function render() {
     renderCotizacion();
     renderCalc();
     renderResumen();
     renderResumenDia();
+    renderPresupuesto();
+    renderReservado();
+
     MONEDAS.forEach(m => {
         const el = $('saldo-' + m);
         const s = saldo(m);
@@ -178,12 +252,16 @@ function iniciarSync() {
         estado.cot = { CLP: 0, ARS: 0, ...(snap.data() || {}) };
         render();
     }));
+    desuscribir.push(onSnapshot(doc(db, 'viaje', 'presupuestos'), (snap) => {
+        estado.pres = { Diario: 0, Compras: 0, inicio: '', fin: '', ...(snap.data() || {}) };
+        render();
+    }));
 }
 
 function detenerSync() {
     desuscribir.forEach(fn => fn());
     desuscribir = [];
-    estado = { fondos: { USD: 0, CLP: 0, ARS: 0 }, gastos: [], cot: { CLP: 0, ARS: 0 } };
+    estado = { fondos: { USD: 0, CLP: 0, ARS: 0 }, gastos: [], cot: { CLP: 0, ARS: 0 }, pres: { Diario: 0, Compras: 0, inicio: '', fin: '' } };
     render();
 }
 
@@ -209,6 +287,20 @@ $('form-fondos').onsubmit = async (e) => {
     setDoc(doc(db, 'viaje', 'fondos'), { [m]: increment(monto) }, { merge: true });
     e.target.reset();
     $('dlg-fondos').close();
+};
+
+// Editar fondos (reemplaza el valor de cada moneda)
+$('btn-editar-fondos').onclick = () => {
+    MONEDAS.forEach(m => { $('ef-' + m).value = estado.fondos[m] || 0; });
+    $('dlg-editar-fondos').showModal();
+};
+
+$('form-editar-fondos').onsubmit = (e) => {
+    e.preventDefault();
+    const nuevos = {};
+    MONEDAS.forEach(m => { nuevos[m] = parseFloat($('ef-' + m).value) || 0; });
+    setDoc(doc(db, 'viaje', 'fondos'), nuevos, { merge: true });
+    $('dlg-editar-fondos').close();
 };
 
 // Quién según categoría
@@ -327,6 +419,7 @@ if ('serviceWorker' in navigator) {
 }
 
 $('res-moneda').onchange = render;
+$('res-agrupar').onchange = render;
 
 // Pestañas
 document.querySelectorAll('.tab').forEach(t => {
@@ -351,3 +444,15 @@ $('calc-moneda').onchange = renderCalc;
 
 // Filtros
 ['fil-cat', 'fil-quien', 'fil-moneda'].forEach(id => { $(id).onchange = render; });
+
+// Guardar presupuesto
+$('form-pres').onsubmit = (e) => {
+    e.preventDefault();
+    setDoc(doc(db, 'viaje', 'presupuestos'), {
+        Diario: parseFloat($('p-Diario').value) || 0,
+        Compras: parseFloat($('p-Compras').value) || 0,
+        inicio: $('p-inicio').value,
+        fin: $('p-fin').value
+    }, { merge: true });
+    $('form-pres').closest('details').open = false;
+};
