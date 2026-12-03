@@ -1,4 +1,4 @@
-const CACHE = 'vacaciones-v8';
+const CACHE = 'vacaciones-v9';
 const ARCHIVOS = [
     './',
     './index.html',
@@ -31,7 +31,7 @@ self.addEventListener('fetch', (e) => {
     if (e.request.method !== 'GET' || !(propio || libreriasFirebase)) return;
 
     e.respondWith(
-        fetch(e.request)
+        fetch(e.request, { cache: 'no-cache' })
             .then(res => {
                 const copia = res.clone();
                 caches.open(CACHE).then(c => c.put(e.request, copia));
