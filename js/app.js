@@ -92,7 +92,7 @@ $('form-fondos').onsubmit = async (e) => {
     e.preventDefault();
     const m = $('f-moneda').value;
     const monto = parseFloat($('f-monto').value);
-    await setDoc(doc(db, 'viaje', 'fondos'), { [m]: increment(monto) }, { merge: true });
+    setDoc(doc(db, 'viaje', 'fondos'), { [m]: increment(monto) }, { merge: true });
     e.target.reset();
     $('dlg-fondos').close();
 };
@@ -100,7 +100,7 @@ $('form-fondos').onsubmit = async (e) => {
 // Agregar gasto
 $('form-gasto').onsubmit = async (e) => {
     e.preventDefault();
-    await addDoc(collection(db, 'gastos'), {
+    addDoc(collection(db, 'gastos'), {
         desc: $('g-desc').value.trim(),
         monto: parseFloat($('g-monto').value),
         moneda: $('g-moneda').value,
@@ -117,7 +117,7 @@ $('form-gasto').onsubmit = async (e) => {
 $('lista-gastos').onclick = async (e) => {
     const id = e.target.dataset.del;
     if (!id) return;
-    await deleteDoc(doc(db, 'gastos', id));
+    deleteDoc(doc(db, 'gastos', id));
 };
 
 // Login
