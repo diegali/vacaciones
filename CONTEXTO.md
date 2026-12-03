@@ -16,35 +16,45 @@ JS vanilla (módulos ES) + Firebase (Auth + Firestore, importado desde CDN gstat
 OBJETIVO
 App para que mi esposa Lau y yo manejemos los gastos de las vacaciones en Chile, con datos compartidos en tiempo real entre los dos celulares.
 
+ESTADO ACTUAL: TODO FUNCIONANDO Y PROBADO
+- Publicada en GitHub Pages: https://diegali.github.io/vacaciones/ (repo diegali/vacaciones)
+- Login con email/contraseña (2 usuarios: yo y Lau)
+- Sincronización en tiempo real entre dispositivos
+- PWA instalable (manifest + íconos 192/512 + service worker)
+- Funciona offline: Firestore con caché persistente; lo cargado sin señal se sube solo al volver internet (por eso las escrituras addDoc/setDoc/deleteDoc van SIN await)
+- La apiKey de Firebase en el código es pública por diseño (alerta de GitHub cerrada como falso positivo) y está restringida por referentes HTTP a diegali.github.io, vacaciones-4a79b.firebaseapp.com, localhost y 127.0.0.1
+
+INTERFAZ
+- Arriba: título y 3 pestañas (Gastos, Resumen, Cambio)
+- Pestaña Gastos: disponible por moneda (USD, CLP, ARS), botones "Cargar fondos" y "Agregar gasto", lista de gastos. Tocar un gasto lo abre para editarlo (mismo diálogo que "Agregar gasto", variable editandoId); botón ✕ lo borra.
+- Pestaña Resumen: selector (Todo en USD / Todo en CLP / Todo en ARS / Solo gastos en USD / CLP / ARS); resumen por categoría y por día con barras. "Todo en X" convierte con las cotizaciones actuales.
+- Pestaña Cambio: cotizaciones (CLP por 1 USD y ARS por 1 USD, compartidas) y calculadora rápida (monto + moneda de origen, muestra los equivalentes en las otras dos).
+- Categorías: Comida, Nafta, Peaje, Alojamiento, Super, Compras, Otros
+- "Quién": General, Diego, Lau, Juli
+
 MODELO DE DATOS
-- Tres monedas: USD, CLP y ARS, cada una con su propio fondo (sin conversión entre ellas).
+- Tres monedas: USD, CLP y ARS, cada una con su propio fondo.
 - Cada gasto se descuenta del saldo de la moneda en que se pagó.
 - Disponible por moneda = fondos[moneda] - suma de gastos en esa moneda (puede quedar negativo, se muestra en rojo).
 - Firestore:
-  - documento `viaje/fondos` con los campos USD, CLP, ARS (se cargan con increment()).
-  - colección `gastos` con: desc, monto, moneda, cat, quien (Diego/Lau), fecha (YYYY-MM-DD), creado (timestamp ms).
+  - documento `viaje/fondos` con USD, CLP, ARS (se cargan con increment()).
+  - documento `viaje/cotizaciones` con CLP y ARS (unidades de cada moneda por 1 USD). Cualquier conversión pasa por USD: tasa(m) = 1 si USD, si no estado.cot[m].
+  - colección `gastos` con: desc, monto, moneda, cat, quien, fecha (YYYY-MM-DD), creado (timestamp ms).
+- En app.js: objeto `estado = { fondos, gastos, cot }`; render() llama a renderCotizacion(), renderCalc(), renderResumen(), renderResumenDia() y actualiza saldos y lista; las listeners onSnapshot están en iniciarSync(); gastosResumen() arma los gastos (convertidos o no) según el selector del Resumen.
 
 ESTRUCTURA DE ARCHIVOS
-- index.html (saldos, botones, lista de gastos y 3 <dialog>: fondos, gasto, login)
+- index.html (3 pestañas, secciones tab-gastos / tab-resumen / tab-cambio, 3 <dialog>: fondos, gasto, login)
 - css/style.css
-- js/firebase.js (initializeApp, exporta db y auth)
-- js/app.js (type="module": login con email/contraseña, onSnapshot en tiempo real, formularios, borrar gasto)
+- js/firebase.js (exporta db con persistentLocalCache y auth)
+- js/app.js (type="module")
+- sw.js (caché "vacaciones-vN", red primero con respaldo en caché; subir el número de versión cada vez que cambio archivos; última usada: v11)
+- manifest.json
+- icons/icon-192.png e icons/icon-512.png
 
 FIREBASE
 - Proyecto: vacaciones-4a79b
-- Authentication con email/contraseña, 2 usuarios creados (el mío y el de Lau).
+- Authentication con email/contraseña, 2 usuarios.
 - Reglas de Firestore: solo pueden leer/escribir esos 2 emails.
 
-PROGRESO
-- Paso 1: estructura base HTML/CSS (hecho)
-- Paso 2: formularios y lógica de descuento con localStorage (hecho, funcionaba)
-- Paso 3.1: proyecto Firebase creado (hecho)
-- Paso 3.2: conexión con Firebase (hecho)
-- Paso 3.3: Authentication + reglas de Firestore (hecho)
-- Paso 3.4: pantalla de login (hecho)
-- Paso 3.5: reemplazo de app.js para guardar en Firestore con sincronización en tiempo real (aplicado, pendiente de probar la sincronización entre dos dispositivos)
-
-PRÓXIMOS PASOS
-- 3.6: subir a GitHub Pages (y agregar el dominio de Pages en Authentication > Configuración > Dominios autorizados)
-- Convertirla en PWA (manifest + service worker) para instalarla en el celular
-- Resumen de gastos por categoría y por día
+PRÓXIMO PASO
+4.7 Filtros en la lista de gastos (por categoría, quién, moneda, etc.)

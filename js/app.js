@@ -13,8 +13,9 @@ const hoy = () => new Date().toLocaleDateString('en-CA');
 const esc = (s) => s.replace(/[&<>"']/g, c =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-let estado = { fondos: { USD: 0, CLP: 0, ARS: 0 }, gastos: [] };
+let estado = { fondos: { USD: 0, CLP: 0, ARS: 0 }, gastos: [], cot: { CLP: 0, ARS: 0 } };
 let desuscribir = [];
+let editandoId = null;
 
 const fmt = (n, m) => {
     const dec = m === 'USD' ? 2 : 0;
@@ -30,7 +31,107 @@ function saldo(m) {
     return (estado.fondos[m] || 0) - gastado;
 }
 
+function gastosResumen() {
+    const sel = $('res-moneda').value;
+    if (!sel.startsWith('TODO-')) {
+        return { m: sel, gastos: estado.gastos.filter(g => g.moneda === sel), falta: false };
+    }
+    const m = sel.slice(5);
+    if (!estado.cot.CLP || !estado.cot.ARS) return { m, gastos: [], falta: true };
+    const gastos = estado.gastos.map(g => ({
+        ...g,
+        monto: g.monto / tasa(g.moneda) * tasa(m)
+    }));
+    return { m, gastos, falta: false };
+}
+
+function renderResumen() {
+    const { m, gastos, falta } = gastosResumen();
+    const cont = $('resumen-cat');
+
+    if (falta) {
+        cont.innerHTML = '<p class="vacio">Primero cargá las cotizaciones en la pestaña Cambio.</p>';
+        return;
+    }
+    if (!gastos.length) {
+        cont.innerHTML = '<p class="vacio">Sin gastos en ' + m + '.</p>';
+        return;
+    }
+
+    const porCat = {};
+    gastos.forEach(g => { porCat[g.cat] = (porCat[g.cat] || 0) + g.monto; });
+    const total = gastos.reduce((s, g) => s + g.monto, 0);
+
+    cont.innerHTML =
+        `<div class="res-total"><span>Total gastado</span><span>${fmt(total, m)}</span></div>` +
+        Object.entries(porCat)
+            .sort((a, b) => b[1] - a[1])
+            .map(([cat, monto]) => `
+        <div class="res-fila">
+          <div class="res-top"><span>${cat}</span><span>${fmt(monto, m)}</span></div>
+          <div class="res-barra"><span style="width:${(monto / total * 100).toFixed(1)}%"></span></div>
+        </div>`).join('');
+}
+
+function renderResumenDia() {
+    const { m, gastos, falta } = gastosResumen();
+    const cont = $('resumen-dia');
+
+    if (falta || !gastos.length) {
+        cont.innerHTML = '';
+        return;
+    }
+
+    const porDia = {};
+    gastos.forEach(g => { porDia[g.fecha] = (porDia[g.fecha] || 0) + g.monto; });
+    const max = Math.max(...Object.values(porDia));
+
+    cont.innerHTML = Object.entries(porDia)
+        .sort((a, b) => b[0].localeCompare(a[0]))
+        .map(([fecha, monto]) => {
+            const [y, mes, d] = fecha.split('-');
+            return `
+        <div class="res-fila">
+          <div class="res-top"><span>${d}/${mes}</span><span>${fmt(monto, m)}</span></div>
+          <div class="res-barra"><span style="width:${(monto / max * 100).toFixed(1)}%"></span></div>
+        </div>`;
+        }).join('');
+}
+
+function renderCotizacion() {
+    ['CLP', 'ARS'].forEach(m => {
+        const input = $('cot-' + m);
+        if (document.activeElement !== input) input.value = estado.cot[m] || '';
+    });
+    $('cot-info').textContent = (estado.cot.CLP && estado.cot.ARS)
+        ? `1 CLP = ${(estado.cot.ARS / estado.cot.CLP).toFixed(3)} ARS`
+        : 'Cargá las dos cotizaciones para poder convertir.';
+}
+
+const tasa = (m) => (m === 'USD' ? 1 : estado.cot[m]);
+
+function renderCalc() {
+    const monto = parseFloat($('calc-monto').value);
+    const de = $('calc-moneda').value;
+    const cont = $('calc-res');
+    if (!monto) { cont.innerHTML = ''; return; }
+    if (!estado.cot.CLP || !estado.cot.ARS) {
+        cont.innerHTML = '<p class="vacio">Primero cargá las cotizaciones.</p>';
+        return;
+    }
+    const usd = monto / tasa(de);
+    cont.innerHTML = MONEDAS.filter(m => m !== de).map(m => `
+    <div class="saldo">
+      <span class="moneda">${m}</span>
+      <span class="monto">${fmt(usd * tasa(m), m)}</span>
+    </div>`).join('');
+}
+
 function render() {
+    renderCotizacion();
+    renderCalc();
+    renderResumen();
+    renderResumenDia();
     MONEDAS.forEach(m => {
         const el = $('saldo-' + m);
         const s = saldo(m);
@@ -47,7 +148,7 @@ function render() {
         .sort((a, b) => b.fecha.localeCompare(a.fecha) || b.creado - a.creado)
         .map(g => `
       <div class="gasto">
-        <div>
+        <div class="info" data-edit="${g.id}">
           ${esc(g.desc)}
           <small>${g.cat} · ${g.quien} · ${g.fecha}</small>
         </div>
@@ -68,18 +169,25 @@ function iniciarSync() {
         estado.gastos = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         render();
     }));
+    desuscribir.push(onSnapshot(doc(db, 'viaje', 'cotizaciones'), (snap) => {
+        estado.cot = { CLP: 0, ARS: 0, ...(snap.data() || {}) };
+        render();
+    }));
 }
 
 function detenerSync() {
     desuscribir.forEach(fn => fn());
     desuscribir = [];
-    estado = { fondos: { USD: 0, CLP: 0, ARS: 0 }, gastos: [] };
+    estado = { fondos: { USD: 0, CLP: 0, ARS: 0 }, gastos: [], cot: { CLP: 0, ARS: 0 } };
     render();
 }
 
 // Abrir / cerrar diálogos
 $('btn-fondos').onclick = () => $('dlg-fondos').showModal();
 $('btn-gasto').onclick = () => {
+    editandoId = null;
+    $('g-titulo').textContent = 'Agregar gasto';
+    $('form-gasto').reset();
     $('g-fecha').value = hoy();
     $('dlg-gasto').showModal();
 };
@@ -98,26 +206,46 @@ $('form-fondos').onsubmit = async (e) => {
 };
 
 // Agregar gasto
-$('form-gasto').onsubmit = async (e) => {
+$('form-gasto').onsubmit = (e) => {
     e.preventDefault();
-    addDoc(collection(db, 'gastos'), {
+    const datos = {
         desc: $('g-desc').value.trim(),
         monto: parseFloat($('g-monto').value),
         moneda: $('g-moneda').value,
         cat: $('g-cat').value,
         quien: $('g-quien').value,
-        fecha: $('g-fecha').value,
-        creado: Date.now()
-    });
+        fecha: $('g-fecha').value
+    };
+    if (editandoId) {
+        setDoc(doc(db, 'gastos', editandoId), datos, { merge: true });
+    } else {
+        addDoc(collection(db, 'gastos'), { ...datos, creado: Date.now() });
+    }
+    editandoId = null;
     e.target.reset();
     $('dlg-gasto').close();
 };
 
 // Borrar gasto
-$('lista-gastos').onclick = async (e) => {
-    const id = e.target.dataset.del;
-    if (!id) return;
-    deleteDoc(doc(db, 'gastos', id));
+$('lista-gastos').onclick = (e) => {
+    const del = e.target.dataset.del;
+    if (del) {
+        deleteDoc(doc(db, 'gastos', del));
+        return;
+    }
+    const info = e.target.closest('[data-edit]');
+    if (!info) return;
+    const g = estado.gastos.find(x => x.id === info.dataset.edit);
+    if (!g) return;
+    editandoId = g.id;
+    $('g-titulo').textContent = 'Editar gasto';
+    $('g-desc').value = g.desc;
+    $('g-monto').value = g.monto;
+    $('g-moneda').value = g.moneda;
+    $('g-cat').value = g.cat;
+    $('g-quien').value = g.quien;
+    $('g-fecha').value = g.fecha;
+    $('dlg-gasto').showModal();
 };
 
 // Login
@@ -150,3 +278,26 @@ render();
 if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js');
 }
+
+$('res-moneda').onchange = render;
+
+// Pestañas
+document.querySelectorAll('.tab').forEach(t => {
+    t.onclick = () => {
+        document.querySelectorAll('.tab').forEach(x => x.classList.toggle('activa', x === t));
+        document.querySelectorAll('.panel').forEach(p => p.hidden = p.id !== t.dataset.tab);
+    };
+});
+
+// Guardar cotización
+$('form-cot').onsubmit = (e) => {
+    e.preventDefault();
+    setDoc(doc(db, 'viaje', 'cotizaciones'), {
+        CLP: parseFloat($('cot-CLP').value) || 0,
+        ARS: parseFloat($('cot-ARS').value) || 0
+    }, { merge: true });
+    document.activeElement.blur();
+};
+
+$('calc-monto').oninput = renderCalc;
+$('calc-moneda').onchange = renderCalc;

@@ -14,22 +14,66 @@
 <body>
     <h1>🇨🇱 Vacaciones Chile</h1>
 
-    <h2>Disponible</h2>
-    <div class="saldos">
-        <div class="saldo"><span class="moneda">USD</span><span class="monto" id="saldo-USD">$ 0</span></div>
-        <div class="saldo"><span class="moneda">CLP</span><span class="monto" id="saldo-CLP">$ 0</span></div>
-        <div class="saldo"><span class="moneda">ARS</span><span class="monto" id="saldo-ARS">$ 0</span></div>
+    <div class="tabs">
+        <button class="tab activa" data-tab="tab-gastos">Gastos</button>
+        <button class="tab" data-tab="tab-resumen">Resumen</button>
+        <button class="tab" data-tab="tab-cambio">Cambio</button>
     </div>
 
-    <div class="acciones">
-        <button id="btn-fondos" class="sec">+ Cargar fondos</button>
-        <button id="btn-gasto">+ Agregar gasto</button>
-    </div>
+    <section id="tab-gastos" class="panel">
+        <h2>Disponible</h2>
+        <div class="saldos">
+            <div class="saldo"><span class="moneda">USD</span><span class="monto" id="saldo-USD">$ 0</span></div>
+            <div class="saldo"><span class="moneda">CLP</span><span class="monto" id="saldo-CLP">$ 0</span></div>
+            <div class="saldo"><span class="moneda">ARS</span><span class="monto" id="saldo-ARS">$ 0</span></div>
+        </div>
 
-    <h2>Gastos</h2>
-    <div id="lista-gastos">
-        <p class="vacio">Todavía no hay gastos.</p>
-    </div>
+        <div class="acciones">
+            <button id="btn-fondos" class="sec">+ Cargar fondos</button>
+            <button id="btn-gasto">+ Agregar gasto</button>
+        </div>
+
+        <h2>Gastos</h2>
+        <div id="lista-gastos">
+            <p class="vacio">Todavía no hay gastos.</p>
+        </div>
+    </section>
+
+    <section id="tab-resumen" class="panel" hidden>
+        <select id="res-moneda">
+            <option value="TODO-USD">Todo en USD</option>
+            <option value="TODO-CLP">Todo en CLP</option>
+            <option value="TODO-ARS">Todo en ARS</option>
+            <option value="USD">Solo gastos en USD</option>
+            <option value="CLP">Solo gastos en CLP</option>
+            <option value="ARS">Solo gastos en ARS</option>
+        </select>
+        <div id="resumen-cat"></div>
+        <h2>Por día</h2>
+        <div id="resumen-dia"></div>
+    </section>
+
+    <section id="tab-cambio" class="panel" hidden>
+        <h2>Cotización (1 USD =)</h2>
+        <form id="form-cot">
+            <div class="fila">
+                <input id="cot-CLP" type="number" step="0.01" min="0" inputmode="decimal" placeholder="CLP por 1 USD">
+                <input id="cot-ARS" type="number" step="0.01" min="0" inputmode="decimal" placeholder="ARS por 1 USD">
+            </div>
+            <button type="submit">Guardar cotización</button>
+        </form>
+        <p id="cot-info" class="vacio"></p>
+        <h2>Calculadora rápida</h2>
+        <div class="fila">
+            <input id="calc-monto" type="number" step="any" min="0" inputmode="decimal" placeholder="Monto">
+            <select id="calc-moneda">
+                <option>CLP</option>
+                <option>ARS</option>
+                <option>USD</option>
+            </select>
+        </div>
+        <div id="calc-res"></div>
+    </section>
 
     <dialog id="dlg-fondos">
         <form id="form-fondos">
@@ -49,7 +93,7 @@
 
     <dialog id="dlg-gasto">
         <form id="form-gasto">
-            <h2>Agregar gasto</h2>
+            <h2 id="g-titulo">Agregar gasto</h2>
             <input id="g-desc" type="text" placeholder="Descripción" required>
             <div class="fila">
                 <input id="g-monto" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Monto" required>
@@ -61,16 +105,19 @@
             </div>
             <select id="g-cat">
                 <option>Comida</option>
-                <option>Transporte</option>
+                <option>Nafta</option>
+                <option>Peaje</option>
                 <option>Alojamiento</option>
-                <option>Paseos</option>
+                <option>Super</option>
                 <option>Compras</option>
                 <option>Otros</option>
             </select>
             <div class="fila">
                 <select id="g-quien">
+                    <option>General</option>
                     <option>Diego</option>
                     <option>Lau</option>
+                    <option>Juli</option>
                 </select>
                 <input id="g-fecha" type="date" required>
             </div>
