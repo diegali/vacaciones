@@ -35,29 +35,35 @@
 
         <h2>Gastos</h2>
         <div class="filtros">
-            <select id="fil-cat">
-                <option value="">Categoría: todas</option>
-                <option>Comida</option>
-                <option>Nafta</option>
-                <option>Peaje</option>
-                <option>Alojamiento</option>
-                <option>Super</option>
-                <option>Compras</option>
-                <option>Otros</option>
-            </select>
-            <select id="fil-quien">
-                <option value="">Quién: todos</option>
-                <option>General</option>
-                <option>Diego</option>
-                <option>Lau</option>
-                <option>Juli</option>
-            </select>
-            <select id="fil-moneda">
-                <option value="">Moneda: todas</option>
-                <option>USD</option>
-                <option>CLP</option>
-                <option>ARS</option>
-            </select>
+            <label>Categoría
+                <select id="fil-cat">
+                    <option value="">Todas</option>
+                    <option>Comida</option>
+                    <option>Nafta</option>
+                    <option>Peaje</option>
+                    <option>Alojamiento</option>
+                    <option>Super</option>
+                    <option>Compras</option>
+                    <option>Otros</option>
+                </select>
+            </label>
+            <label>Quién
+                <select id="fil-quien">
+                    <option value="">Todos</option>
+                    <option>General</option>
+                    <option>Diego</option>
+                    <option>Lau</option>
+                    <option>Juli</option>
+                </select>
+            </label>
+            <label>Moneda
+                <select id="fil-moneda">
+                    <option value="">Todas</option>
+                    <option>USD</option>
+                    <option>CLP</option>
+                    <option>ARS</option>
+                </select>
+            </label>
         </div>
         <div id="lista-gastos">
             <p class="vacio">Todavía no hay gastos.</p>

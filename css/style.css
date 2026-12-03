@@ -222,3 +222,11 @@ select {
     padding: 8px 4px;
     font-size: .85rem;
 }
+
+.filtros label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: .75rem;
+    color: #94a3b8;
+}
