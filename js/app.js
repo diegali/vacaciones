@@ -456,3 +456,73 @@ $('form-pres').onsubmit = (e) => {
     }, { merge: true });
     $('form-pres').closest('details').open = false;
 };
+
+// Leer precio con la cámara (OCR)
+function cargarOCR() {
+    if (window.Tesseract) return Promise.resolve();
+    return new Promise((ok, err) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+        s.onload = ok;
+        s.onerror = () => err(new Error('No se pudo cargar el lector. ¿Hay internet?'));
+        document.head.appendChild(s);
+    });
+}
+
+function reducirImagen(file, max = 1600) {
+    return new Promise((ok, err) => {
+        const img = new Image();
+        img.onload = () => {
+            const k = Math.min(1, max / Math.max(img.width, img.height));
+            const c = document.createElement('canvas');
+            c.width = Math.round(img.width * k);
+            c.height = Math.round(img.height * k);
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            URL.revokeObjectURL(img.src);
+            c.toBlob(ok, 'image/jpeg', 0.9);
+        };
+        img.onerror = err;
+        img.src = URL.createObjectURL(file);
+    });
+}
+
+$('btn-foto').onclick = () => $('foto-input').click();
+
+$('foto-input').onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const estadoEl = $('foto-estado');
+    const chips = $('foto-precios');
+    chips.innerHTML = '';
+    estadoEl.textContent = 'Cargando lector...';
+    try {
+        await cargarOCR();
+        estadoEl.textContent = 'Leyendo la foto...';
+        const img = await reducirImagen(file);
+        const { data } = await Tesseract.recognize(img, 'eng');
+        const nums = [...new Set(
+            (data.text.match(/\d{1,3}(?:[.,]\d{3})+|\d{3,}/g) || [])
+                .map(t => parseInt(t.replace(/[.,]/g, ''), 10))
+                .filter(n => n >= 100 && n <= 9999999)
+        )];
+        if (!nums.length) {
+            estadoEl.textContent = 'No encontré precios. Probá acercarte y que el número se vea bien.';
+        } else {
+            estadoEl.textContent = 'Tocá el precio correcto:';
+            chips.innerHTML = nums.slice(0, 8).map(n =>
+                `<button type="button" class="chip" data-precio="${n}">$ ${new Intl.NumberFormat('es-AR').format(n)}</button>`
+            ).join('');
+        }
+    } catch (err) {
+        estadoEl.textContent = err.message || 'No se pudo leer la foto.';
+    }
+    e.target.value = '';
+};
+
+$('foto-precios').onclick = (e) => {
+    const n = e.target.dataset.precio;
+    if (!n) return;
+    $('calc-moneda').value = 'CLP';
+    $('calc-monto').value = n;
+    renderCalc();
+};

@@ -265,3 +265,20 @@ select {
 .acciones .principal {
     grid-column: 1 / -1;
 }
+
+#btn-foto {
+    width: 100%;
+    margin: 10px 0;
+}
+
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.chip {
+    background: #334155;
+    padding: 8px 12px;
+}
