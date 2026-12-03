@@ -275,3 +275,17 @@ select {
 .gasto .equiv {
     font-size: .8rem;
 }
+
+.campo-cot {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.campo-cot label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #aebed0;
+}
