@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0f172a">
+    <title>Vacaciones Chile</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <h1>🇨🇱 Vacaciones Chile</h1>
+
+    <h2>Disponible</h2>
+    <div class="saldos">
+        <div class="saldo"><span class="moneda">USD</span><span class="monto" id="saldo-USD">$ 0</span></div>
+        <div class="saldo"><span class="moneda">CLP</span><span class="monto" id="saldo-CLP">$ 0</span></div>
+        <div class="saldo"><span class="moneda">ARS</span><span class="monto" id="saldo-ARS">$ 0</span></div>
+    </div>
+
+    <div class="acciones">
+        <button id="btn-fondos" class="sec">+ Cargar fondos</button>
+        <button id="btn-gasto">+ Agregar gasto</button>
+    </div>
+
+    <h2>Gastos</h2>
+    <div id="lista-gastos">
+        <p class="vacio">Todavía no hay gastos.</p>
+    </div>
+
+    <dialog id="dlg-fondos">
+        <form id="form-fondos">
+            <h2>Cargar fondos</h2>
+            <select id="f-moneda">
+                <option>USD</option>
+                <option>CLP</option>
+                <option>ARS</option>
+            </select>
+            <input id="f-monto" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Monto" required>
+            <div class="fila">
+                <button type="button" class="sec" data-cerrar>Cancelar</button>
+                <button type="submit">Guardar</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="dlg-gasto">
+        <form id="form-gasto">
+            <h2>Agregar gasto</h2>
+            <input id="g-desc" type="text" placeholder="Descripción" required>
+            <div class="fila">
+                <input id="g-monto" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Monto" required>
+                <select id="g-moneda">
+                    <option>CLP</option>
+                    <option>USD</option>
+                    <option>ARS</option>
+                </select>
+            </div>
+            <select id="g-cat">
+                <option>Comida</option>
+                <option>Transporte</option>
+                <option>Alojamiento</option>
+                <option>Paseos</option>
+                <option>Compras</option>
+                <option>Otros</option>
+            </select>
+            <div class="fila">
+                <select id="g-quien">
+                    <option>Diego</option>
+                    <option>Lau</option>
+                </select>
+                <input id="g-fecha" type="date" required>
+            </div>
+            <div class="fila">
+                <button type="button" class="sec" data-cerrar>Cancelar</button>
+                <button type="submit">Guardar</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="dlg-login">
+        <form id="form-login">
+            <h2>Ingresar</h2>
+            <input id="l-email" type="email" placeholder="Email" autocomplete="username" required>
+            <input id="l-pass" type="password" placeholder="Contraseña" autocomplete="current-password" required>
+            <p id="l-error" style="color:#f87171;font-size:.9rem"></p>
+            <button type="submit">Entrar</button>
+        </form>
+    </dialog>
+
+    <script type="module" src="js/app.js"></script>
+</body>
+
+</html>
