@@ -199,6 +199,11 @@ function renderReservado() {
       Libre: <span${rojo}>${fmt(libre, 'USD')} USD</span>`;
 }
 
+function equivARS(g) {
+    if (g.moneda === 'ARS' || !estado.cot.CLP || !estado.cot.ARS) return '';
+    return `<small class="equiv">≈ ${fmt(g.monto / tasa(g.moneda) * tasa('ARS'), 'ARS')} ARS</small>`;
+}
+
 function render() {
     renderCotizacion();
     renderCalc();
@@ -231,8 +236,11 @@ function render() {
           ${esc(g.desc)}
             <small>${g.cat} · ${g.quien} · ${g.fecha.split('-').reverse().join('-')}</small>
         </div>
-        <div class="der">
-          ${fmt(g.monto, g.moneda)} ${g.moneda}
+                <div class="der">
+          <div>
+            ${fmt(g.monto, g.moneda)} ${g.moneda}
+            ${equivARS(g)}
+          </div>
           <button class="x" data-del="${g.id}">✕</button>
         </div>
       </div>`).join('');
@@ -457,3 +465,10 @@ $('form-pres').onsubmit = (e) => {
     $('form-pres').closest('details').open = false;
 };
 
+// Al abrir Cambio, foco en el monto de la calculadora
+document.querySelector('[data-tab="tab-cambio"]').addEventListener('click', () => {
+    setTimeout(() => {
+        $('calc-monto').focus();
+        $('calc-monto').select();
+    }, 50);
+});
