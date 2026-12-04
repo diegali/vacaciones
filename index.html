@@ -91,8 +91,10 @@
         <details>
             <summary>Definir presupuesto</summary>
             <form id="form-pres">
-                <input id="p-Diario" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Diario (USD)">
-                <input id="p-Compras" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Compras (USD)">
+                <div class="campo-cot">
+                    <label for="p-Diario">Presupuesto diario (USD)</label>
+                    <input id="p-Diario" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Dólares">
+                </div>
                 <label>Inicio del viaje
                     <input id="p-inicio" type="date">
                 </label>

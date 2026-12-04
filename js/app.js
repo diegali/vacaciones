@@ -129,10 +129,26 @@ function renderCalc() {
     </div>`).join('');
 }
 
+function otrosGastosUSD() {
+    return estado.gastos
+        .filter(g => g.cat !== 'Diario' && g.cat !== 'Compras' && g.moneda !== 'ARS')
+        .reduce((s, g) => s + g.monto / tasa(g.moneda), 0);
+}
+
+function presupuestoDe(c) {
+    const diario = estado.pres.Diario || 0;
+    if (c === 'Diario') return diario;
+    return Math.max((estado.fondos.USD || 0) - diario - otrosGastosUSD(), 0);
+}
+
+function categoriasConPresupuesto() {
+    return (estado.pres.Diario || 0) > 0 ? ['Diario', 'Compras'] : [];
+}
+
 function renderPresupuesto() {
     // Cargar los campos con lo guardado (si el desplegable está cerrado)
     if (!$('form-pres').closest('details').open) {
-        [['p-Diario', 'Diario'], ['p-Compras', 'Compras'], ['p-inicio', 'inicio'], ['p-fin', 'fin']]
+        [['p-Diario', 'Diario'], ['p-inicio', 'inicio'], ['p-fin', 'fin']]
             .forEach(([id, k]) => { $(id).value = estado.pres[k] || ''; });
     }
 
@@ -141,19 +157,19 @@ function renderPresupuesto() {
         cont.innerHTML = '<p class="vacio">Primero cargá las cotizaciones en la pestaña Cambio.</p>';
         return;
     }
-    const cats = ['Diario', 'Compras'].filter(c => estado.pres[c] > 0);
+    const cats = categoriasConPresupuesto();
     if (!cats.length) {
         cont.innerHTML = '<p class="vacio">Todavía no definiste un presupuesto.</p>';
         return;
     }
 
     cont.innerHTML = cats.map(c => {
-        const pres = estado.pres[c];
+        const pres = presupuestoDe(c);
         const gastado = estado.gastos
             .filter(g => g.cat === c)
             .reduce((s, g) => s + g.monto / tasa(g.moneda), 0);
         const quedan = pres - gastado;
-        const pct = Math.min(gastado / pres * 100, 100).toFixed(1);
+        const pct = pres > 0 ? Math.min(gastado / pres * 100, 100).toFixed(1) : (gastado > 0 ? 100 : 0);
         const rojo = quedan < 0 ? 'color:#f87171' : '';
         const colorBarra = quedan < 0 ? 'background:#f87171' : '';
 
@@ -182,7 +198,7 @@ function renderPresupuesto() {
 
 function renderReservado() {
     const el = $('reservado');
-    const cats = ['Diario', 'Compras'].filter(c => estado.pres[c] > 0);
+    const cats = categoriasConPresupuesto();
     if (!cats.length || !estado.cot.CLP || !estado.cot.ARS) {
         el.textContent = '';
         return;
@@ -191,7 +207,7 @@ function renderReservado() {
         const gastado = estado.gastos
             .filter(g => g.cat === c)
             .reduce((s, g) => s + g.monto / tasa(g.moneda), 0);
-        return total + Math.max(estado.pres[c] - gastado, 0);
+        return total + Math.max(presupuestoDe(c) - gastado, 0);
     }, 0);
     const libre = saldo('USD') - reservado;
     const rojo = libre < 0 ? ' style="color:#f87171"' : '';
