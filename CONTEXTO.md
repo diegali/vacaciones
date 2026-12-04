@@ -26,80 +26,85 @@ ESTADO ACTUAL: TODO FUNCIONANDO Y PROBADO
 - La apiKey de Firebase en el código es pública por diseño (alerta de GitHub cerrada como falso positivo) y está restringida por referentes HTTP a diegali.github.io, vacaciones-4a79b.firebaseapp.com, localhost y 127.0.0.1
 
 INTERFAZ
-- Arriba: título y 3 pestañas (Gastos, Resumen, Cambio)
+- Arriba: título, línea "Día X de N" (renderDiaViaje(), usa las fechas del presupuesto) y 3 pestañas (Gastos, Resumen, Cambio)
 - Pestaña Gastos:
-  - Disponible por moneda (USD, CLP, ARS).
+  - Disponible: tarjeta USD (total grande = digital + efectivo; debajo, chico y gris, "Digital" #saldo-USD y "Efectivo" #saldo-USDEF; el total es #saldo-USDTOT, clases .saldo-usd, .saldo-fila, .sub), tarjeta CLP y tarjeta ARS.
   - Debajo, línea #reservado: "Reservado para presupuesto: X USD / Libre: Y USD" (ver PRESUPUESTO).
-  - Botones dentro de .acciones (grid de 2 columnas): "+ Cargar fondos" y "Editar fondos" lado a lado; "+ Agregar gasto" (clase "principal") ocupa todo el ancho debajo.
-  - Filtros (categoría, quién, moneda: #fil-cat, #fil-quien, #fil-moneda, con el título arriba de cada combo) y lista de gastos. Tocar un gasto lo abre para editarlo (mismo diálogo que "Agregar gasto", variable editandoId); botón ✕ lo borra. Los filtros solo afectan la lista, no el disponible ni el resumen. La fecha se muestra como dd-mm-aaaa en la lista (en Firestore se guarda aaaa-mm-dd).
-  - Cada gasto en CLP o USD muestra debajo del monto su equivalente en ARS ("≈ $ X ARS", clase .equiv, función equivARS(g)); los gastos en ARS no muestran equivalente. Usa las cotizaciones.
+  - Botones dentro de .acciones (grid de 2 columnas): "+ Cargar fondos" y "Editar fondos" lado a lado; "Cambiar dólares" (clase "ancho") a todo el ancho; "+ Agregar gasto" (clase "principal") a todo el ancho debajo.
+  - Filtros (categoría, quién, moneda: #fil-cat, #fil-quien, #fil-moneda, con el título arriba de cada combo) y lista de gastos. Tocar un gasto lo abre para editarlo (mismo diálogo que "Agregar gasto", variable editandoId); botón ✕ lo borra. Los filtros solo afectan la lista, no el disponible ni el resumen. La fecha se muestra como dd-mm-aaaa (en Firestore se guarda aaaa-mm-dd).
+  - Cada gasto en CLP o USD muestra debajo del monto su equivalente en ARS ("≈ $ X ARS", clase .equiv, función equivARS(g)); los gastos en ARS no muestran equivalente.
 - Pestaña Resumen:
-  - Selector de moneda #res-moneda (Todo en USD / CLP / ARS / Solo gastos en USD / CLP / ARS). "Todo en X" convierte con las cotizaciones actuales.
-  - Selector #res-agrupar: "Ver por categoría" / "Ver por quién". renderResumen() agrupa por g[campo] con barras, ordenado de mayor a menor (sin array fijo de categorías). CSS: #res-agrupar { margin-bottom: 16px }.
+  - Selector de moneda #res-moneda (Todo en USD / CLP / ARS / Solo gastos en USD / CLP / ARS). "Todo en X" convierte con las cotizaciones.
+  - Selector #res-agrupar: "Ver por categoría" / "Ver por quién". renderResumen() agrupa por g[campo] con barras, ordenado de mayor a menor.
   - Sección "Por día" con barras (no depende de #res-agrupar).
   - Sección "Presupuesto" (#presupuesto) y desplegable <details> "Definir presupuesto" (form #form-pres).
-- Pestaña Cambio: cotizaciones (CLP por 1 USD y ARS por 1 USD, compartidas, con labels en div.campo-cot) y calculadora rápida (monto + moneda de origen, arranca en CLP porque es la primera opción). Al abrir la pestaña Cambio el cursor queda en el monto (#calc-monto) y se selecciona su contenido. Muestra los equivalentes en este orden: ARS, USD, CLP (omitiendo la moneda de origen).
+- Pestaña Cambio: cotizaciones (CLP por 1 USD y ARS por 1 USD, compartidas, labels en div.campo-cot), calculadora rápida (monto + moneda de origen, arranca en CLP; al abrir la pestaña el cursor queda en #calc-monto con el contenido seleccionado; equivalentes en orden ARS, USD, CLP omitiendo la moneda de origen) y, abajo, "Cambios de dólares" (#lista-cambios, renderCambios()): cada cambio muestra "USD → CLP", fecha y cotización real, con ✕ para borrar (pide confirm()).
 - Categorías (en este orden en <select id="g-cat"> y en #fil-cat): Diario, Compras, Nafta, Viaje, Alojamiento
 - "Quién": General, Diego, Lau, Juli
 
 REGLAS DE "QUIÉN" Y COMPRAS
 - Diario, Nafta, Viaje y Alojamiento: "Quién" queda fijo en General (select bloqueado). Lo maneja ajustarQuien(), que se llama al cambiar #g-cat, al abrir "Agregar gasto" y al abrir un gasto para editar.
 - Compras: se elige Diego, Lau o Juli (la opción General queda deshabilitada).
-- Compras NUEVA (actualizarReparto(), llamada desde ajustarQuien()): se ocultan el monto único (#g-monto) y #g-quien, y aparecen 3 campos de monto (#r-Diego, #r-Lau, #r-Juli dentro de #reparto). Al guardar se crea un gasto separado por cada persona con monto > 0 (misma descripción, moneda y fecha; creado = Date.now() + i). Si los 3 están vacíos, avisa con alert y no guarda.
+- Compras NUEVA (actualizarReparto(), llamada desde ajustarQuien()): se ocultan #g-monto y #g-quien, y aparecen 3 campos de monto (#r-Diego, #r-Lau, #r-Juli dentro de #reparto). Al guardar se crea un gasto separado por cada persona con monto > 0 (misma descripción, moneda y fecha; creado = Date.now() + i). Si los 3 están vacíos, avisa con alert y no guarda.
 - Editar un gasto de Compras: usa el monto único y el "Quién" de ese gasto (edita un solo documento).
-- Ejemplo: compra de 100.000 en Ripley (Diego 20.000, Lau 50.000, Juli 30.000) = 3 gastos que descuentan 100.000 del disponible.
+
+SALDOS, FONDOS Y CAMBIO DE DÓLARES
+- Cuatro saldos: USD digital, USD efectivo, CLP y ARS. USDEF NO está en MONEDAS (esa lista se usa en selectores y bucles que no lo incluyen).
+- Los gastos en USD son siempre con débito: descuentan el USD digital. Se cargan en USD directamente (el monto que se ve en los movimientos de la cuenta). No hay "medio de pago" por gasto. El USD efectivo solo se mueve con "Cambiar dólares".
+- Disponible (funciones saldo(m) y saldoUSDEF()):
+  - USD digital = fondos.USD − gastos en USD
+  - USD efectivo = fondos.USDEF − suma de usd de los cambios
+  - CLP = fondos.CLP + suma de clp de los cambios − gastos en CLP
+  - ARS = fondos.ARS − gastos en ARS
+  - USD total (mostrado) = USD digital + USD efectivo
+- "+ Cargar fondos" (#dlg-fondos, #f-moneda con opciones USD digital / USD efectivo (value USDEF) / CLP / ARS): suma al fondo con increment().
+- "Editar fondos" (#btn-editar-fondos, #dlg-editar-fondos, #form-editar-fondos, inputs #ef-USD, #ef-USDEF, #ef-CLP, #ef-ARS): muestra el fondo total contando los cambios (USDEF = fondos.USDEF − cambiado; CLP = fondos.CLP + recibido) y al guardar reemplaza con setDoc merge, deshaciendo ese ajuste (guarda USDEF + cambiado y CLP − recibido). Los valores se redondean a 2 decimales (redondear()).
+- "Cambiar dólares" (#btn-cambiar, #dlg-cambiar, #form-cambiar, inputs #c-usd, #c-clp, #c-fecha, texto #c-tasa): se cargan USD cambiados y CLP recibidos (la cotización real clp/usd se calcula y se muestra sola). Guarda un documento en la colección `cambios` con addDoc (usd, clp, tasa, fecha, creado). Resta los USD del efectivo y suma los CLP al saldo de CLP.
 
 PRESUPUESTO
-- Solo se define el presupuesto DIARIO en USD, más fecha de inicio y fin del viaje, en el <details> "Definir presupuesto" de Resumen (#p-Diario, #p-inicio, #p-fin; submit en #form-pres con setDoc merge). El campo #p-Compras ya no existe. Los campos se rellenan con lo guardado solo si el desplegable está cerrado.
-- El presupuesto de COMPRAS se calcula solo (función presupuestoDe(c)): Compras = max(fondos.USD − presupuesto Diario − otrosGastosUSD(), 0).
-  - fondos.USD es el total de dólares cargados (sin restar gastos), no el disponible.
-  - otrosGastosUSD() = suma, convertida a USD con tasa(moneda), de los gastos cuya categoría NO es Diario ni Compras y cuya moneda NO es ARS (o sea, Alojamiento, Nafta y Viaje pagados en USD o CLP). Los de ARS no se descuentan porque salen de los pesos argentinos. Diario y Compras no se descuentan acá porque ya tienen su propio presupuesto.
+- Solo se define el presupuesto DIARIO en USD, más fecha de inicio y fin del viaje, en el <details> "Definir presupuesto" de Resumen (#p-Diario, #p-inicio, #p-fin; submit en #form-pres con setDoc merge). Los campos se rellenan con lo guardado solo si el desplegable está cerrado.
+- El presupuesto de COMPRAS se calcula solo (función presupuestoDe(c)): Compras = max(fondos.USD − presupuesto Diario − otrosGastosUSD(), 0). (HOY solo cuenta fondos.USD; el paso 4 pendiente es incluir el USD efectivo y el CLP convertido.)
+  - otrosGastosUSD() = suma, convertida a USD con tasa(moneda), de los gastos cuya categoría NO es Diario ni Compras y cuya moneda NO es ARS (Alojamiento, Nafta y Viaje pagados en USD o CLP). Los de ARS no se descuentan porque salen de los pesos argentinos.
   - Si me paso del Diario, subo ese presupuesto a mano y Compras baja solo.
 - categoriasConPresupuesto(): devuelve ['Diario', 'Compras'] si el Diario > 0, si no [].
-- renderPresupuesto() (llamada desde render()): por cada categoría de categoriasConPresupuesto() muestra una tarjeta (.pres-card) con "gastado de presupuesto" en USD, barra de progreso y línea "Quedan" (USD arriba y equivalente en CLP abajo en gris, clases .pres-lin y small). Si se pasa, barra y "Quedan" en rojo (#f87171). Lo gastado en la categoría se convierte a USD con la cotización actual (monto / tasa(moneda)). Necesita las dos cotizaciones cargadas.
-- En Diario, si hay inicio y fin: línea "Por día (N días)" = quedan / días restantes (cuenta desde hoy inclusive, o desde el inicio si el viaje no empezó; si ya terminó, no se muestra).
-- renderReservado() (llamada desde render()): reservado = suma de max(presupuestoDe(c) − gastado, 0) de las categorías con presupuesto. Libre = saldo('USD') − reservado (rojo si es negativo). Es una referencia contable, NO un saldo exacto: los gastos de Diario/Compras pagados en CLP o ARS bajan el presupuesto pero no bajan los dólares reales. El disponible USD grande queda siempre con el saldo real.
-
-FONDOS
-- "+ Cargar fondos" (#dlg-fondos): suma al fondo existente con increment().
-- "Editar fondos" (#btn-editar-fondos, #dlg-editar-fondos, form #form-editar-fondos, inputs #ef-USD, #ef-CLP, #ef-ARS): muestra el fondo TOTAL cargado de cada moneda (no el disponible) y al guardar reemplaza los valores con setDoc merge.
+- renderPresupuesto() (desde render()): por cada categoría muestra una tarjeta (.pres-card) con "gastado de presupuesto" en USD, barra de progreso y línea "Quedan" (USD arriba y equivalente en CLP abajo en gris, .pres-lin y small). Si se pasa, barra y "Quedan" en rojo (#f87171). Lo gastado se convierte a USD con monto / tasa(moneda). Necesita las dos cotizaciones cargadas.
+- En Diario, si hay inicio y fin: línea "Por día (N días)" = quedan / días restantes (desde hoy inclusive, o desde el inicio si el viaje no empezó; si ya terminó, no se muestra). Debajo, línea "Hoy: X USD de Y USD" (gastado hoy en Diario contra lo que toca por día), en rojo si se pasa.
+- renderReservado() (desde render()): reservado = suma de max(presupuestoDe(c) − gastado, 0) de las categorías con presupuesto. Libre = saldo('USD') − reservado (rojo si es negativo). Es una referencia contable, NO un saldo exacto: los gastos de Diario/Compras pagados en CLP o ARS bajan el presupuesto pero no bajan los dólares reales.
 
 MODELO DE DATOS
-- Tres monedas: USD, CLP y ARS, cada una con su propio fondo.
-- Cada gasto se descuenta del saldo de la moneda en que se pagó.
-- Disponible por moneda = fondos[moneda] - suma de gastos en esa moneda (puede quedar negativo, se muestra en rojo).
+- Monedas de los gastos: USD, CLP y ARS. Cada gasto se descuenta del saldo de la moneda en que se pagó.
 - Firestore:
-  - documento `viaje/fondos` con USD, CLP, ARS.
-  - documento `viaje/cotizaciones` con CLP y ARS (unidades de cada moneda por 1 USD). Cualquier conversión pasa por USD: tasa(m) = 1 si USD, si no estado.cot[m]. La cotización se carga una vez al salir de viaje y se mantiene fija durante el viaje.
-  - documento `viaje/presupuestos` con Diario (USD), inicio y fin (YYYY-MM-DD). (Puede quedar un campo Compras viejo en Firestore: se ignora.)
-  - colección `gastos` con: desc, monto, moneda, cat, quien, fecha (YYYY-MM-DD), creado (timestamp ms).
-- En app.js: objeto `estado = { fondos, gastos, cot, pres }` (pres = { Diario, inicio, fin }); render() llama a renderCotizacion(), renderCalc(), renderResumen(), renderResumenDia(), renderPresupuesto(), renderReservado() y actualiza saldos y lista (aplicando los filtros); las listeners onSnapshot (fondos, gastos, cotizaciones, presupuestos) están en iniciarSync(); detenerSync() resetea estado; gastosResumen() arma los gastos (convertidos o no) según #res-moneda.
+  - documento `viaje/fondos` con USD, USDEF, CLP, ARS (fondos cargados, sin restar gastos ni cambios).
+  - documento `viaje/cotizaciones` con CLP y ARS (unidades por 1 USD). Toda conversión pasa por USD: tasa(m) = 1 si USD, si no estado.cot[m]. Se carga una vez al salir de viaje y se mantiene fija.
+  - documento `viaje/presupuestos` con Diario (USD), inicio y fin (YYYY-MM-DD). (Puede quedar un campo Compras viejo: se ignora.)
+  - colección `gastos` con: desc, monto, moneda, cat, quien, fecha (YYYY-MM-DD), creado (ms).
+  - colección `cambios` con: usd, clp, tasa (clp/usd), fecha (YYYY-MM-DD), creado (ms).
+- En app.js: objeto `estado = { fondos, gastos, cambios, cot, pres }`; render() llama a renderCotizacion(), renderCalc(), renderResumen(), renderResumenDia(), renderPresupuesto(), renderReservado(), renderDiaViaje(), renderCambios() y actualiza saldos y lista (aplicando los filtros); los onSnapshot (fondos, gastos, cotizaciones, presupuestos, cambios) están en iniciarSync(); detenerSync() resetea estado; gastosResumen() arma los gastos según #res-moneda.
 
 ESTRUCTURA DE ARCHIVOS
-- index.html (3 pestañas, secciones tab-gastos / tab-resumen / tab-cambio, 4 <dialog>: fondos, editar fondos, gasto, login)
+- index.html (3 pestañas, secciones tab-gastos / tab-resumen / tab-cambio, 5 <dialog>: fondos, editar fondos, cambiar dólares, gasto, login)
 - css/style.css
 - js/firebase.js (exporta db con persistentLocalCache y auth)
 - js/app.js (type="module")
-- sw.js (caché "vacaciones-vN", red primero con respaldo en caché; subir el número de versión cada vez que cambio archivos; última usada: v10)
+- sw.js (caché "vacaciones-vN", red primero con respaldo en caché; subir el número de versión cada vez que cambio archivos; confirmar el número actual en mi sw.js)
 - manifest.json
 - icons/icon-192.png e icons/icon-512.png
 
 FIREBASE
 - Proyecto: vacaciones-4a79b
 - Authentication con email/contraseña, 2 usuarios.
-- Reglas de Firestore: solo pueden leer/escribir esos 2 emails (verificar que viaje/presupuestos esté permitido si las reglas listan documentos uno por uno).
+- Reglas de Firestore: solo pueden leer/escribir esos 2 emails (verificar que viaje/presupuestos y la colección cambios estén permitidos si las reglas listan documentos o colecciones uno por uno).
 
 DESCARTADO
-- Leer precios con la cámara (OCR): probado, no detectaba bien los números y era más lento que tipear el precio.
+- Leer precios con la cámara (OCR): no detectaba bien los números y era más lento que tipear.
 - Traer la cotización automática del día.
-- Recordar la última moneda de origen en la calculadora (casi siempre es CLP).
+- Recordar la última moneda de origen en la calculadora.
+- Medio de pago por gasto: no hace falta, los gastos en USD son siempre débito y el efectivo se mueve solo con "Cambiar dólares".
 - Por ahora no: exportar gastos a CSV, alerta de saldo bajo, plantillas de gastos repetidos, foto del ticket.
 
 IDEAS SIN DEFINIR (no urgentes)
-- Medio de pago por gasto (efectivo, tarjeta, débito) con filtro y resumen
 - Mostrar hace cuánto se actualizó la cotización
 - Lista de compras deseadas con precio estimado en CLP y su equivalente en ARS
-- Contador "Día X de N" del viaje usando las fechas del presupuesto
 
 PRÓXIMO PASO
-Faltan definir nuevos retoques.
+Paso 4: ajustar el presupuesto de Compras (presupuestoDe) para que cuente también el USD efectivo y el CLP convertido.

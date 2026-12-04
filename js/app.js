@@ -13,7 +13,7 @@ const hoy = () => new Date().toLocaleDateString('en-CA');
 const esc = (s) => s.replace(/[&<>"']/g, c =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-let estado = { fondos: { USD: 0, CLP: 0, ARS: 0 }, gastos: [], cot: { CLP: 0, ARS: 0 }, pres: { Diario: 0, Compras: 0, inicio: '', fin: '' } };
+let estado = { fondos: { USD: 0, CLP: 0, ARS: 0 }, gastos: [], cambios: [], cot: { CLP: 0, ARS: 0 }, pres: { Diario: 0, Compras: 0, inicio: '', fin: '' } };
 let desuscribir = [];
 let editandoId = null;
 
@@ -28,7 +28,15 @@ function saldo(m) {
     const gastado = estado.gastos
         .filter(g => g.moneda === m)
         .reduce((s, g) => s + g.monto, 0);
-    return (estado.fondos[m] || 0) - gastado;
+    const recibido = m === 'CLP'
+        ? estado.cambios.reduce((s, c) => s + c.clp, 0)
+        : 0;
+    return (estado.fondos[m] || 0) + recibido - gastado;
+}
+
+function saldoUSDEF() {
+    const cambiado = estado.cambios.reduce((s, c) => s + c.usd, 0);
+    return (estado.fondos.USDEF || 0) - cambiado;
 }
 
 function gastosResumen() {
@@ -138,7 +146,8 @@ function otrosGastosUSD() {
 function presupuestoDe(c) {
     const diario = estado.pres.Diario || 0;
     if (c === 'Diario') return diario;
-    return Math.max((estado.fondos.USD || 0) - diario - otrosGastosUSD(), 0);
+    const totalUSD = (estado.fondos.USD || 0) + (estado.fondos.USDEF || 0);
+    return Math.max(totalUSD - diario - otrosGastosUSD(), 0);
 }
 
 function categoriasConPresupuesto() {
@@ -182,6 +191,16 @@ function renderPresupuesto() {
                 const pd = quedan / dias;
                 porDia = `<div class="pres-lin" style="${rojo}"><span>Por día (${dias} días)</span>
                   <span>${fmt(pd, 'USD')} USD<small>${fmt(pd * tasa('CLP'), 'CLP')} CLP</small></span></div>`;
+
+                if (hoy() >= inicio) {
+                    const gHoy = estado.gastos
+                        .filter(g => g.cat === 'Diario' && g.fecha === hoy())
+                        .reduce((s, g) => s + g.monto / tasa(g.moneda), 0);
+                    const permitido = Math.max((quedan + gHoy) / dias, 0);
+                    const rojoHoy = gHoy > permitido ? 'color:#f87171' : '';
+                    porDia += `<div class="pres-lin" style="${rojoHoy}"><span>Hoy</span>
+                      <span>${fmt(gHoy, 'USD')} de ${fmt(permitido, 'USD')} USD<small>${fmt(gHoy * tasa('CLP'), 'CLP')} de ${fmt(permitido * tasa('CLP'), 'CLP')} CLP</small></span></div>`;
+                }
             }
         }
 
@@ -209,15 +228,51 @@ function renderReservado() {
             .reduce((s, g) => s + g.monto / tasa(g.moneda), 0);
         return total + Math.max(presupuestoDe(c) - gastado, 0);
     }, 0);
-    const libre = saldo('USD') - reservado;
-    const rojo = libre < 0 ? ' style="color:#f87171"' : '';
-    el.innerHTML = `Reservado para presupuesto: ${fmt(reservado, 'USD')} USD<br>
-      Libre: <span${rojo}>${fmt(libre, 'USD')} USD</span>`;
+    el.textContent = `Reservado para Diario y Compras: ${fmt(reservado, 'USD')} USD`;
 }
 
 function equivARS(g) {
     if (g.moneda === 'ARS' || !estado.cot.CLP || !estado.cot.ARS) return '';
     return `<small class="equiv">≈ ${fmt(g.monto / tasa(g.moneda) * tasa('ARS'), 'ARS')} ARS</small>`;
+}
+
+function diasEntre(a, b) {
+    return Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000);
+}
+
+function renderDiaViaje() {
+    const el = $('dia-viaje');
+    const { inicio, fin } = estado.pres;
+    if (!inicio || !fin) { el.textContent = ''; return; }
+    const h = hoy();
+    if (h < inicio) {
+        const f = diasEntre(h, inicio);
+        el.textContent = f === 1 ? 'Falta 1 día para salir' : `Faltan ${f} días para salir`;
+    } else if (h > fin) {
+        el.textContent = 'Viaje terminado';
+    } else {
+        el.textContent = `Día ${diasEntre(inicio, h) + 1} de ${diasEntre(inicio, fin) + 1}`;
+    }
+}
+
+function renderCambios() {
+    const cont = $('lista-cambios');
+    if (!estado.cambios.length) {
+        cont.innerHTML = '<p class="vacio">Todavía no hay cambios.</p>';
+        return;
+    }
+    cont.innerHTML = [...estado.cambios]
+        .sort((a, b) => b.fecha.localeCompare(a.fecha) || b.creado - a.creado)
+        .map(c => `
+      <div class="gasto">
+        <div class="info">
+          ${fmt(c.usd, 'USD')} USD → ${fmt(c.clp, 'CLP')} CLP
+          <small>${c.fecha.split('-').reverse().join('-')} · 1 USD = ${(c.clp / c.usd).toFixed(2)} CLP</small>
+        </div>
+        <div class="der">
+          <button class="x" data-delcambio="${c.id}">✕</button>
+        </div>
+      </div>`).join('');
 }
 
 function render() {
@@ -227,6 +282,8 @@ function render() {
     renderResumenDia();
     renderPresupuesto();
     renderReservado();
+    renderDiaViaje();
+    renderCambios();
 
     MONEDAS.forEach(m => {
         const el = $('saldo-' + m);
@@ -234,6 +291,14 @@ function render() {
         el.textContent = fmt(s, m);
         el.classList.toggle('neg', s < 0);
     });
+
+    const sef = saldoUSDEF();
+    $('saldo-USDEF').textContent = fmt(sef, 'USD');
+    $('saldo-USDEF').classList.toggle('neg', sef < 0);
+
+    const stot = saldo('USD') + sef;
+    $('saldo-USDTOT').textContent = fmt(stot, 'USD');
+    $('saldo-USDTOT').classList.toggle('neg', stot < 0);
 
     const lista = $('lista-gastos');
     const fc = $('fil-cat').value, fq = $('fil-quien').value, fm = $('fil-moneda').value;
@@ -280,12 +345,16 @@ function iniciarSync() {
         estado.pres = { Diario: 0, Compras: 0, inicio: '', fin: '', ...(snap.data() || {}) };
         render();
     }));
+    desuscribir.push(onSnapshot(collection(db, 'cambios'), (snap) => {
+        estado.cambios = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        render();
+    }));
 }
 
 function detenerSync() {
     desuscribir.forEach(fn => fn());
     desuscribir = [];
-    estado = { fondos: { USD: 0, CLP: 0, ARS: 0 }, gastos: [], cot: { CLP: 0, ARS: 0 }, pres: { Diario: 0, Compras: 0, inicio: '', fin: '' } };
+    estado = { fondos: { USD: 0, CLP: 0, ARS: 0 }, gastos: [], cambios: [], cot: { CLP: 0, ARS: 0 }, pres: { Diario: 0, Compras: 0, inicio: '', fin: '' } };
     render();
 }
 
@@ -314,17 +383,71 @@ $('form-fondos').onsubmit = async (e) => {
 };
 
 // Editar fondos (reemplaza el valor de cada moneda)
+const redondear = (n) => Math.round(n * 100) / 100;
+const totalCambiadoUSD = () => estado.cambios.reduce((s, c) => s + c.usd, 0);
+const totalRecibidoCLP = () => estado.cambios.reduce((s, c) => s + c.clp, 0);
+
 $('btn-editar-fondos').onclick = () => {
-    MONEDAS.forEach(m => { $('ef-' + m).value = estado.fondos[m] || 0; });
+    const f = estado.fondos;
+    $('ef-USD').value = f.USD || 0;
+    $('ef-USDEF').value = redondear((f.USDEF || 0) - totalCambiadoUSD());
+    $('ef-CLP').value = redondear((f.CLP || 0) + totalRecibidoCLP());
+    $('ef-ARS').value = f.ARS || 0;
     $('dlg-editar-fondos').showModal();
 };
 
 $('form-editar-fondos').onsubmit = (e) => {
     e.preventDefault();
-    const nuevos = {};
-    MONEDAS.forEach(m => { nuevos[m] = parseFloat($('ef-' + m).value) || 0; });
-    setDoc(doc(db, 'viaje', 'fondos'), nuevos, { merge: true });
+    const v = (id) => parseFloat($(id).value) || 0;
+    setDoc(doc(db, 'viaje', 'fondos'), {
+        USD: v('ef-USD'),
+        USDEF: redondear(v('ef-USDEF') + totalCambiadoUSD()),
+        CLP: redondear(v('ef-CLP') - totalRecibidoCLP()),
+        ARS: v('ef-ARS')
+    }, { merge: true });
     $('dlg-editar-fondos').close();
+};
+
+// Cambiar dólares
+function actualizarTasaCambio() {
+    const usd = parseFloat($('c-usd').value);
+    const clp = parseFloat($('c-clp').value);
+    $('c-tasa').textContent = (usd > 0 && clp > 0)
+        ? `Cotización real: 1 USD = ${(clp / usd).toFixed(2)} CLP`
+        : '';
+}
+$('c-usd').oninput = actualizarTasaCambio;
+$('c-clp').oninput = actualizarTasaCambio;
+
+$('btn-cambiar').onclick = () => {
+    $('form-cambiar').reset();
+    $('c-tasa').textContent = '';
+    $('c-fecha').value = hoy();
+    $('dlg-cambiar').showModal();
+};
+
+$('form-cambiar').onsubmit = (e) => {
+    e.preventDefault();
+    const usd = parseFloat($('c-usd').value);
+    const clp = parseFloat($('c-clp').value);
+    if (!(usd > 0 && clp > 0)) return;
+    addDoc(collection(db, 'cambios'), {
+        usd,
+        clp,
+        tasa: clp / usd,
+        fecha: $('c-fecha').value,
+        creado: Date.now()
+    });
+    $('dlg-cambiar').close();
+};
+
+// Borrar cambio
+$('lista-cambios').onclick = (e) => {
+    const id = e.target.dataset.delcambio;
+    if (!id) return;
+    if (confirm('¿Borrar este cambio? Los saldos de USD efectivo y CLP se recalculan.')) {
+        deleteDoc(doc(db, 'cambios', id));
+    }
 };
 
 // Quién según categoría
@@ -474,7 +597,6 @@ $('form-pres').onsubmit = (e) => {
     e.preventDefault();
     setDoc(doc(db, 'viaje', 'presupuestos'), {
         Diario: parseFloat($('p-Diario').value) || 0,
-        Compras: parseFloat($('p-Compras').value) || 0,
         inicio: $('p-inicio').value,
         fin: $('p-fin').value
     }, { merge: true });

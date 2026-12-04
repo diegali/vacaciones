@@ -1,4 +1,4 @@
-const CACHE = 'vacaciones-v10';
+const CACHE = 'vacaciones-v11';
 const ARCHIVOS = [
     './',
     './index.html',

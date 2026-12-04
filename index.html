@@ -13,6 +13,7 @@
 
 <body>
     <h1>🇨🇱 Vacaciones Chile</h1>
+    <p id="dia-viaje"></p>
 
     <div class="tabs">
         <button class="tab activa" data-tab="tab-gastos">Gastos</button>
@@ -23,7 +24,12 @@
     <section id="tab-gastos" class="panel">
         <h2>Disponible</h2>
         <div class="saldos">
-            <div class="saldo"><span class="moneda">USD</span><span class="monto" id="saldo-USD">$ 0</span></div>
+            <div class="saldo saldo-usd">
+                <div class="saldo-fila"><span class="moneda">USD</span><span class="monto" id="saldo-USDTOT">$ 0</span>
+                </div>
+                <div class="sub"><span>Digital</span><span id="saldo-USD">$ 0</span></div>
+                <div class="sub"><span>Efectivo</span><span id="saldo-USDEF">$ 0</span></div>
+            </div>
             <div class="saldo"><span class="moneda">CLP</span><span class="monto" id="saldo-CLP">$ 0</span></div>
             <div class="saldo"><span class="moneda">ARS</span><span class="monto" id="saldo-ARS">$ 0</span></div>
         </div>
@@ -32,6 +38,7 @@
         <div class="acciones">
             <button id="btn-fondos" class="sec">+ Cargar fondos</button>
             <button id="btn-editar-fondos" class="sec">Editar fondos</button>
+            <button id="btn-cambiar" class="sec ancho">Cambiar dólares</button>
             <button id="btn-gasto" class="principal">+ Agregar gasto</button>
         </div>
 
@@ -134,15 +141,18 @@
             </select>
         </div>
         <div id="calc-res"></div>
+        <h2>Cambios de dólares</h2>
+        <div id="lista-cambios"></div>
     </section>
 
     <dialog id="dlg-fondos">
         <form id="form-fondos">
             <h2>Cargar fondos</h2>
             <select id="f-moneda">
-                <option>USD</option>
-                <option>CLP</option>
-                <option>ARS</option>
+                <option value="USD">USD digital</option>
+                <option value="USDEF">USD efectivo</option>
+                <option value="CLP">CLP</option>
+                <option value="ARS">ARS</option>
             </select>
             <input id="f-monto" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Monto" required>
             <div class="fila">
@@ -155,8 +165,11 @@
     <dialog id="dlg-editar-fondos">
         <form id="form-editar-fondos">
             <h2>Editar fondos</h2>
-            <label>USD
+            <label>USD digital
                 <input id="ef-USD" type="number" step="0.01" inputmode="decimal">
+            </label>
+            <label>USD efectivo
+                <input id="ef-USDEF" type="number" step="0.01" inputmode="decimal">
             </label>
             <label>CLP
                 <input id="ef-CLP" type="number" step="0.01" inputmode="decimal">
@@ -164,6 +177,22 @@
             <label>ARS
                 <input id="ef-ARS" type="number" step="0.01" inputmode="decimal">
             </label>
+            <div class="fila">
+                <button type="button" class="sec" data-cerrar>Cancelar</button>
+                <button type="submit">Guardar</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="dlg-cambiar">
+        <form id="form-cambiar">
+            <h2>Cambiar dólares</h2>
+            <input id="c-usd" type="number" step="0.01" min="0" inputmode="decimal" placeholder="USD que cambiaste"
+                required>
+            <input id="c-clp" type="number" step="1" min="0" inputmode="decimal" placeholder="CLP que te dieron"
+                required>
+            <p id="c-tasa" class="vacio"></p>
+            <input id="c-fecha" type="date" required>
             <div class="fila">
                 <button type="button" class="sec" data-cerrar>Cancelar</button>
                 <button type="submit">Guardar</button>

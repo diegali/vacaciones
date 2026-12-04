@@ -289,3 +289,32 @@ select {
     font-weight: 600;
     color: #aebed0;
 }
+
+#dia-viaje {
+    color: #94a3b8;
+    margin: -8px 0 12px;
+    font-size: .9rem;
+}
+
+.saldo-usd {
+    flex-direction: column;
+    align-items: stretch;
+}
+
+.saldo-fila {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.saldo-usd .sub {
+    display: flex;
+    justify-content: space-between;
+    font-size: .85rem;
+    color: #94a3b8;
+    margin-top: 6px;
+}
+
+.acciones .ancho {
+    grid-column: 1 / -1;
+}
