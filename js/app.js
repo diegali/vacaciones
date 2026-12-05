@@ -382,17 +382,19 @@ $('form-fondos').onsubmit = async (e) => {
     $('dlg-fondos').close();
 };
 
-// Editar fondos (reemplaza el valor de cada moneda)
+// Editar fondos (muestra y guarda el DISPONIBLE de cada moneda)
 const redondear = (n) => Math.round(n * 100) / 100;
 const totalCambiadoUSD = () => estado.cambios.reduce((s, c) => s + c.usd, 0);
 const totalRecibidoCLP = () => estado.cambios.reduce((s, c) => s + c.clp, 0);
+const gastadoEn = (m) => estado.gastos
+    .filter(g => g.moneda === m)
+    .reduce((s, g) => s + g.monto, 0);
 
 $('btn-editar-fondos').onclick = () => {
-    const f = estado.fondos;
-    $('ef-USD').value = f.USD || 0;
-    $('ef-USDEF').value = redondear((f.USDEF || 0) - totalCambiadoUSD());
-    $('ef-CLP').value = redondear((f.CLP || 0) + totalRecibidoCLP());
-    $('ef-ARS').value = f.ARS || 0;
+    $('ef-USD').value = redondear(saldo('USD'));
+    $('ef-USDEF').value = redondear(saldoUSDEF());
+    $('ef-CLP').value = redondear(saldo('CLP'));
+    $('ef-ARS').value = redondear(saldo('ARS'));
     $('dlg-editar-fondos').showModal();
 };
 
@@ -400,14 +402,13 @@ $('form-editar-fondos').onsubmit = (e) => {
     e.preventDefault();
     const v = (id) => parseFloat($(id).value) || 0;
     setDoc(doc(db, 'viaje', 'fondos'), {
-        USD: v('ef-USD'),
+        USD: redondear(v('ef-USD') + gastadoEn('USD')),
         USDEF: redondear(v('ef-USDEF') + totalCambiadoUSD()),
-        CLP: redondear(v('ef-CLP') - totalRecibidoCLP()),
-        ARS: v('ef-ARS')
+        CLP: redondear(v('ef-CLP') + gastadoEn('CLP') - totalRecibidoCLP()),
+        ARS: redondear(v('ef-ARS') + gastadoEn('ARS'))
     }, { merge: true });
     $('dlg-editar-fondos').close();
 };
-
 // Cambiar dólares
 function actualizarTasaCambio() {
     const usd = parseFloat($('c-usd').value);
