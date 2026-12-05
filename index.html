@@ -114,6 +114,17 @@
     </section>
 
     <section id="tab-cambio" class="panel" hidden>
+        <h2>Calculadora rápida</h2>
+        <div class="fila">
+            <input id="calc-monto" type="number" step="any" min="0" inputmode="decimal" placeholder="Monto">
+            <select id="calc-moneda">
+                <option>CLP</option>
+                <option>ARS</option>
+                <option>USD</option>
+            </select>
+        </div>
+        <div id="calc-res"></div>
+
         <h2>Cotización (1 USD =)</h2>
         <form id="form-cot">
             <div class="fila">
@@ -131,16 +142,7 @@
             <button type="submit">Guardar cotización</button>
         </form>
         <p id="cot-info" class="vacio"></p>
-        <h2>Calculadora rápida</h2>
-        <div class="fila">
-            <input id="calc-monto" type="number" step="any" min="0" inputmode="decimal" placeholder="Monto">
-            <select id="calc-moneda">
-                <option>CLP</option>
-                <option>ARS</option>
-                <option>USD</option>
-            </select>
-        </div>
-        <div id="calc-res"></div>
+
         <h2>Cambios de dólares</h2>
         <div id="lista-cambios"></div>
     </section>
