@@ -1,3 +1,6 @@
+/* ==========================================================
+   1. IMPORTS
+   ========================================================== */
 import { db, auth } from './firebase.js';
 import {
     signInWithEmailAndPassword,
@@ -7,14 +10,16 @@ import {
     collection, doc, addDoc, setDoc, deleteDoc, onSnapshot, increment
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
+
+/* ==========================================================
+   2. CONSTANTES Y UTILIDADES
+   ========================================================== */
 const MONEDAS = ['USD', 'CLP', 'ARS'];
+
 const $ = (id) => document.getElementById(id);
 const hoy = () => new Date().toLocaleDateString('en-CA');
 const esc = (s) => s.replace(/[&<>"']/g, c =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-
-let estado = { fondos: { USD: 0, CLP: 0, ARS: 0 }, gastos: [], cambios: [], cot: { CLP: 0, ARS: 0 }, pres: { Diario: 0, inicio: '', fin: '' } }; let desuscribir = [];
-let editandoId = null;
 
 const fmt = (n, m) => {
     const dec = m === 'USD' ? 2 : 0;
@@ -22,20 +27,56 @@ const fmt = (n, m) => {
         minimumFractionDigits: dec, maximumFractionDigits: dec
     }).format(n);
 };
+const fmtFecha = (f) => f.split('-').reverse().join('-');
+const redondear = (n) => Math.round(n * 100) / 100;
+
+function diasEntre(a, b) {
+    return Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000);
+}
+
+
+/* ==========================================================
+   3. ESTADO
+   ========================================================== */
+const estadoInicial = () => ({
+    fondos: { USD: 0, CLP: 0, ARS: 0 },
+    gastos: [],
+    cambios: [],
+    cot: { CLP: 0, ARS: 0 },
+    pres: { Diario: 0, inicio: '', fin: '' }
+});
+
+let estado = estadoInicial();
+let desuscribir = [];
+let editandoId = null;
+
+
+/* ==========================================================
+   4. CÁLCULOS
+   ========================================================== */
+const tasa = (m) => (m === 'USD' ? 1 : estado.cot[m]);
+const hayCotizaciones = () => !!(estado.cot.CLP && estado.cot.ARS);
+
+// Gastado (convertido a USD) de los gastos que cumplen el filtro
+const gastadoUSD = (filtro) => estado.gastos
+    .filter(filtro)
+    .reduce((s, g) => s + g.monto / tasa(g.moneda), 0);
+
+// Gastado en una moneda, sin convertir
+const gastadoEn = (m) => estado.gastos
+    .filter(g => g.moneda === m)
+    .reduce((s, g) => s + g.monto, 0);
+
+const totalCambiadoUSD = () => estado.cambios.reduce((s, c) => s + c.usd, 0);
+const totalRecibidoCLP = () => estado.cambios.reduce((s, c) => s + c.clp, 0);
 
 function saldo(m) {
-    const gastado = estado.gastos
-        .filter(g => g.moneda === m)
-        .reduce((s, g) => s + g.monto, 0);
-    const recibido = m === 'CLP'
-        ? estado.cambios.reduce((s, c) => s + c.clp, 0)
-        : 0;
-    return (estado.fondos[m] || 0) + recibido - gastado;
+    const recibido = m === 'CLP' ? totalRecibidoCLP() : 0;
+    return (estado.fondos[m] || 0) + recibido - gastadoEn(m);
 }
 
 function saldoUSDEF() {
-    const cambiado = estado.cambios.reduce((s, c) => s + c.usd, 0);
-    return (estado.fondos.USDEF || 0) - cambiado;
+    return (estado.fondos.USDEF || 0) - totalCambiadoUSD();
 }
 
 function gastosResumen() {
@@ -52,6 +93,31 @@ function gastosResumen() {
     return { m, gastos, falta: false };
 }
 
+function otrosGastosUSD() {
+    return gastadoUSD(g => g.cat !== 'Diario' && g.cat !== 'Compras' && g.moneda !== 'ARS');
+}
+
+function presupuestoDe(c) {
+    const diario = estado.pres.Diario || 0;
+    if (c === 'Diario') return diario;
+    const clpEnUSD = tasa('CLP') ? (estado.fondos.CLP || 0) / tasa('CLP') : 0;
+    const totalUSD = (estado.fondos.USD || 0) + (estado.fondos.USDEF || 0) + clpEnUSD;
+    return Math.max(totalUSD - diario - otrosGastosUSD(), 0);
+}
+
+function categoriasConPresupuesto() {
+    return (estado.pres.Diario || 0) > 0 ? ['Diario', 'Compras'] : [];
+}
+
+function equivARS(g) {
+    if (g.moneda === 'ARS' || !hayCotizaciones()) return '';
+    return `<small class="equiv">≈ ${fmt(g.monto / tasa(g.moneda) * tasa('ARS'), 'ARS')} ARS</small>`;
+}
+
+
+/* ==========================================================
+   5. RENDER
+   ========================================================== */
 function renderResumen() {
     const { m, gastos, falta } = gastosResumen();
     const cont = $('resumen-cat');
@@ -111,16 +177,10 @@ function renderCotizacion() {
         const input = $('cot-' + m);
         if (document.activeElement !== input) input.value = estado.cot[m] || '';
     });
-    $('cot-info').textContent = (estado.cot.CLP && estado.cot.ARS)
+    $('cot-info').textContent = hayCotizaciones()
         ? `1 CLP = ${(estado.cot.ARS / estado.cot.CLP).toFixed(3)} ARS`
         : 'Cargá las dos cotizaciones para poder convertir.';
 }
-
-const tasa = (m) => (m === 'USD' ? 1 : estado.cot[m]);
-const hayCotizaciones = () => !!(estado.cot.CLP && estado.cot.ARS);
-const gastadoUSD = (filtro) => estado.gastos
-    .filter(filtro)
-    .reduce((s, g) => s + g.monto / tasa(g.moneda), 0);
 
 function renderCalc() {
     const monto = parseFloat($('calc-monto').value);
@@ -138,22 +198,6 @@ function renderCalc() {
       <span class="moneda">${m}</span>
       <span class="monto">${fmt(usd * tasa(m), m)}</span>
     </div>`).join('');
-}
-
-function otrosGastosUSD() {
-    return gastadoUSD(g => g.cat !== 'Diario' && g.cat !== 'Compras' && g.moneda !== 'ARS');
-}
-
-function presupuestoDe(c) {
-    const diario = estado.pres.Diario || 0;
-    if (c === 'Diario') return diario;
-    const clpEnUSD = tasa('CLP') ? (estado.fondos.CLP || 0) / tasa('CLP') : 0;
-    const totalUSD = (estado.fondos.USD || 0) + (estado.fondos.USDEF || 0) + clpEnUSD;
-    return Math.max(totalUSD - diario - otrosGastosUSD(), 0);
-}
-
-function categoriasConPresupuesto() {
-    return (estado.pres.Diario || 0) > 0 ? ['Diario', 'Compras'] : [];
 }
 
 function renderPresupuesto() {
@@ -186,7 +230,7 @@ function renderPresupuesto() {
         const { inicio, fin } = estado.pres;
         if (c === 'Diario' && inicio && fin) {
             const desde = hoy() > inicio ? hoy() : inicio;
-            const dias = Math.round((new Date(fin + 'T00:00:00') - new Date(desde + 'T00:00:00')) / 86400000) + 1;
+            const dias = diasEntre(desde, fin) + 1;
             if (dias > 0) {
                 const pd = quedan / dias;
                 porDia = `<div class="pres-lin" style="${rojo}"><span>Por día (${dias} días)</span>
@@ -227,15 +271,6 @@ function renderReservado() {
     el.textContent = `Reservado para Diario y Compras: ${fmt(reservado, 'USD')} USD`;
 }
 
-function equivARS(g) {
-    if (g.moneda === 'ARS' || !hayCotizaciones()) return '';
-    return `<small class="equiv">≈ ${fmt(g.monto / tasa(g.moneda) * tasa('ARS'), 'ARS')} ARS</small>`;
-}
-
-function diasEntre(a, b) {
-    return Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000);
-}
-
 function renderDiaViaje() {
     const el = $('dia-viaje');
     const { inicio, fin } = estado.pres;
@@ -263,7 +298,7 @@ function renderCambios() {
       <div class="gasto">
         <div class="info">
           ${fmt(c.usd, 'USD')} USD → ${fmt(c.clp, 'CLP')} CLP
-          <small>${c.fecha.split('-').reverse().join('-')} · 1 USD = ${(c.clp / c.usd).toFixed(2)} CLP</small>
+          <small>${fmtFecha(c.fecha)} · 1 USD = ${(c.clp / c.usd).toFixed(2)} CLP</small>
         </div>
         <div class="der">
           <button class="x" data-delcambio="${c.id}">✕</button>
@@ -271,16 +306,7 @@ function renderCambios() {
       </div>`).join('');
 }
 
-function render() {
-    renderCotizacion();
-    renderCalc();
-    renderResumen();
-    renderResumenDia();
-    renderPresupuesto();
-    renderReservado();
-    renderDiaViaje();
-    renderCambios();
-
+function renderSaldos() {
     MONEDAS.forEach(m => {
         const el = $('saldo-' + m);
         const s = saldo(m);
@@ -295,7 +321,9 @@ function render() {
     const stot = saldo('USD') + sef;
     $('saldo-USDTOT').textContent = fmt(stot, 'USD');
     $('saldo-USDTOT').classList.toggle('neg', stot < 0);
+}
 
+function renderGastos() {
     const lista = $('lista-gastos');
     const fc = $('fil-cat').value, fq = $('fil-quien').value, fm = $('fil-moneda').value;
     const visibles = estado.gastos.filter(g =>
@@ -311,9 +339,9 @@ function render() {
       <div class="gasto">
         <div class="info" data-edit="${g.id}">
           ${esc(g.desc)}
-            <small>${g.cat} · ${g.quien} · ${g.fecha.split('-').reverse().join('-')}</small>
+          <small>${g.cat} · ${g.quien} · ${fmtFecha(g.fecha)}</small>
         </div>
-                <div class="der">
+        <div class="der">
           <div>
             ${fmt(g.monto, g.moneda)} ${g.moneda}
             ${equivARS(g)}
@@ -323,7 +351,23 @@ function render() {
       </div>`).join('');
 }
 
-// Escuchar cambios en tiempo real
+function render() {
+    renderCotizacion();
+    renderCalc();
+    renderResumen();
+    renderResumenDia();
+    renderPresupuesto();
+    renderReservado();
+    renderDiaViaje();
+    renderCambios();
+    renderSaldos();
+    renderGastos();
+}
+
+
+/* ==========================================================
+   6. SINCRONIZACIÓN CON FIRESTORE
+   ========================================================== */
 function iniciarSync() {
     desuscribir.push(onSnapshot(doc(db, 'viaje', 'fondos'), (snap) => {
         estado.fondos = { USD: 0, CLP: 0, ARS: 0, ...(snap.data() || {}) };
@@ -350,25 +394,39 @@ function iniciarSync() {
 function detenerSync() {
     desuscribir.forEach(fn => fn());
     desuscribir = [];
-    estado = { fondos: { USD: 0, CLP: 0, ARS: 0 }, gastos: [], cambios: [], cot: { CLP: 0, ARS: 0 }, pres: { Diario: 0, inicio: '', fin: '' } };
+    estado = estadoInicial();
     render();
 }
 
-// Abrir / cerrar diálogos
-$('btn-fondos').onclick = () => $('dlg-fondos').showModal();
-$('btn-gasto').onclick = () => {
-    editandoId = null;
-    $('g-titulo').textContent = 'Agregar gasto';
-    $('form-gasto').reset();
-    $('g-fecha').value = hoy();
-    ajustarQuien();
-    $('dlg-gasto').showModal();
-};
+
+/* ==========================================================
+   7. EVENTOS
+   ========================================================== */
+
+// --- Pestañas ---
+document.querySelectorAll('.tab').forEach(t => {
+    t.onclick = () => {
+        document.querySelectorAll('.tab').forEach(x => x.classList.toggle('activa', x === t));
+        document.querySelectorAll('.panel').forEach(p => p.hidden = p.id !== t.dataset.tab);
+    };
+});
+
+// Al abrir Cambio, foco en el monto de la calculadora
+document.querySelector('[data-tab="tab-cambio"]').addEventListener('click', () => {
+    setTimeout(() => {
+        $('calc-monto').focus();
+        $('calc-monto').select();
+    }, 50);
+});
+
+// --- Cerrar diálogos (botones "Cancelar") ---
 document.querySelectorAll('[data-cerrar]').forEach(b => {
     b.onclick = () => b.closest('dialog').close();
 });
 
-// Cargar fondos (suma al saldo existente)
+// --- Cargar fondos (suma al saldo existente) ---
+$('btn-fondos').onclick = () => $('dlg-fondos').showModal();
+
 $('form-fondos').onsubmit = (e) => {
     e.preventDefault();
     const m = $('f-moneda').value;
@@ -378,14 +436,7 @@ $('form-fondos').onsubmit = (e) => {
     $('dlg-fondos').close();
 };
 
-// Editar fondos (muestra y guarda el DISPONIBLE de cada moneda)
-const redondear = (n) => Math.round(n * 100) / 100;
-const totalCambiadoUSD = () => estado.cambios.reduce((s, c) => s + c.usd, 0);
-const totalRecibidoCLP = () => estado.cambios.reduce((s, c) => s + c.clp, 0);
-const gastadoEn = (m) => estado.gastos
-    .filter(g => g.moneda === m)
-    .reduce((s, g) => s + g.monto, 0);
-
+// --- Editar fondos (muestra y guarda el DISPONIBLE de cada moneda) ---
 $('btn-editar-fondos').onclick = () => {
     $('ef-USD').value = redondear(saldo('USD'));
     $('ef-USDEF').value = redondear(saldoUSDEF());
@@ -406,7 +457,7 @@ $('form-editar-fondos').onsubmit = (e) => {
     $('dlg-editar-fondos').close();
 };
 
-// Cambiar dólares
+// --- Cambiar dólares ---
 function actualizarTasaCambio() {
     const usd = parseFloat($('c-usd').value);
     const clp = parseFloat($('c-clp').value);
@@ -448,6 +499,8 @@ $('lista-cambios').onclick = (e) => {
     }
 };
 
+// --- Gastos: diálogo (agregar / editar) ---
+
 // Quién según categoría
 function ajustarQuien() {
     const esCompras = $('g-cat').value === 'Compras';
@@ -472,7 +525,16 @@ function actualizarReparto() {
     $('g-quien').hidden = repartir;
 }
 
-// Agregar gasto
+$('btn-gasto').onclick = () => {
+    editandoId = null;
+    $('g-titulo').textContent = 'Agregar gasto';
+    $('form-gasto').reset();
+    $('g-fecha').value = hoy();
+    ajustarQuien();
+    $('dlg-gasto').showModal();
+};
+
+// Guardar gasto (nuevo o editado)
 $('form-gasto').onsubmit = (e) => {
     e.preventDefault();
     const base = {
@@ -509,7 +571,7 @@ $('form-gasto').onsubmit = (e) => {
     $('dlg-gasto').close();
 };
 
-// Borrar gasto
+// --- Lista de gastos: editar (tocar) o borrar (✕) ---
 $('lista-gastos').onclick = (e) => {
     const del = e.target.dataset.del;
     if (del) {
@@ -532,49 +594,25 @@ $('lista-gastos').onclick = (e) => {
     $('dlg-gasto').showModal();
 };
 
-// Login
-const dlgLogin = $('dlg-login');
-dlgLogin.addEventListener('cancel', (e) => e.preventDefault());
+// --- Filtros de la lista de gastos ---
+['fil-cat', 'fil-quien', 'fil-moneda'].forEach(id => { $(id).onchange = render; });
 
-onAuthStateChanged(auth, (user) => {
-    if (user) {
-        dlgLogin.close();
-        iniciarSync();
-    } else {
-        detenerSync();
-        if (!dlgLogin.open) dlgLogin.showModal();
-    }
-});
-
-$('form-login').onsubmit = async (e) => {
-    e.preventDefault();
-    $('l-error').textContent = '';
-    try {
-        await signInWithEmailAndPassword(auth, $('l-email').value.trim(), $('l-pass').value);
-    } catch (err) {
-        $('l-error').textContent = 'Email o contraseña incorrectos.';
-    }
-};
-
-render();
-
-// Service worker
-if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js');
-}
-
+// --- Resumen ---
 $('res-moneda').onchange = render;
 $('res-agrupar').onchange = render;
 
-// Pestañas
-document.querySelectorAll('.tab').forEach(t => {
-    t.onclick = () => {
-        document.querySelectorAll('.tab').forEach(x => x.classList.toggle('activa', x === t));
-        document.querySelectorAll('.panel').forEach(p => p.hidden = p.id !== t.dataset.tab);
-    };
-});
+// --- Presupuesto ---
+$('form-pres').onsubmit = (e) => {
+    e.preventDefault();
+    setDoc(doc(db, 'viaje', 'presupuestos'), {
+        Diario: parseFloat($('p-Diario').value) || 0,
+        inicio: $('p-inicio').value,
+        fin: $('p-fin').value
+    }, { merge: true });
+    $('form-pres').closest('details').open = false;
+};
 
-// Guardar cotización
+// --- Cotización y calculadora ---
 $('form-cot').onsubmit = (e) => {
     e.preventDefault();
     setDoc(doc(db, 'viaje', 'cotizaciones'), {
@@ -587,24 +625,36 @@ $('form-cot').onsubmit = (e) => {
 $('calc-monto').oninput = renderCalc;
 $('calc-moneda').onchange = renderCalc;
 
-// Filtros
-['fil-cat', 'fil-quien', 'fil-moneda'].forEach(id => { $(id).onchange = render; });
+// --- Login ---
+const dlgLogin = $('dlg-login');
+dlgLogin.addEventListener('cancel', (e) => e.preventDefault());
 
-// Guardar presupuesto
-$('form-pres').onsubmit = (e) => {
+$('form-login').onsubmit = async (e) => {
     e.preventDefault();
-    setDoc(doc(db, 'viaje', 'presupuestos'), {
-        Diario: parseFloat($('p-Diario').value) || 0,
-        inicio: $('p-inicio').value,
-        fin: $('p-fin').value
-    }, { merge: true });
-    $('form-pres').closest('details').open = false;
+    $('l-error').textContent = '';
+    try {
+        await signInWithEmailAndPassword(auth, $('l-email').value.trim(), $('l-pass').value);
+    } catch (err) {
+        $('l-error').textContent = 'Email o contraseña incorrectos.';
+    }
 };
 
-// Al abrir Cambio, foco en el monto de la calculadora
-document.querySelector('[data-tab="tab-cambio"]').addEventListener('click', () => {
-    setTimeout(() => {
-        $('calc-monto').focus();
-        $('calc-monto').select();
-    }, 50);
+
+/* ==========================================================
+   8. ARRANQUE
+   ========================================================== */
+onAuthStateChanged(auth, (user) => {
+    if (user) {
+        dlgLogin.close();
+        iniciarSync();
+    } else {
+        detenerSync();
+        if (!dlgLogin.open) dlgLogin.showModal();
+    }
 });
+
+render();
+
+if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js');
+}

@@ -1,3 +1,17 @@
+/* ==========================================================
+   1. VARIABLES Y BASE
+   ========================================================== */
+:root {
+    --fondo: #0f172a;
+    --tarjeta: #1e293b;
+    --borde: #334155;
+    --texto: #e2e8f0;
+    --apagado: #94a3b8;
+    --tenue: #64748b;
+    --acento: #3b82f6;
+    --rojo: #f87171;
+}
+
 * {
     box-sizing: border-box;
     margin: 0;
@@ -6,8 +20,8 @@
 
 body {
     font-family: system-ui, sans-serif;
-    background: #0f172a;
-    color: #e2e8f0;
+    background: var(--fondo);
+    color: var(--texto);
     padding: 16px;
     max-width: 480px;
     margin: 0 auto;
@@ -21,16 +35,90 @@ h1 {
 h2 {
     font-size: 1rem;
     margin: 20px 0 8px;
-    color: #94a3b8;
+    color: var(--apagado);
 }
 
+.neg {
+    color: var(--rojo);
+}
+
+#dia-viaje {
+    color: var(--apagado);
+    margin: -8px 0 12px;
+    font-size: .9rem;
+}
+
+
+/* ==========================================================
+   2. CONTROLES: BOTONES, INPUTS, FILAS
+   ========================================================== */
+button {
+    background: var(--acento);
+    color: #fff;
+    border: 0;
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 1rem;
+    cursor: pointer;
+}
+
+button.sec {
+    background: var(--borde);
+}
+
+input,
+select {
+    background: var(--fondo);
+    color: var(--texto);
+    border: 1px solid var(--borde);
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 1rem;
+    width: 100%;
+}
+
+.fila {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+
+/* ==========================================================
+   3. PESTAÑAS
+   ========================================================== */
+.tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 0 0 8px;
+}
+
+.tab {
+    background: var(--borde);
+    color: var(--apagado);
+}
+
+.tab.activa {
+    background: var(--acento);
+    color: #fff;
+}
+
+.panel[hidden] {
+    display: none;
+}
+
+
+/* ==========================================================
+   4. PESTAÑA GASTOS: SALDOS Y BOTONES DE ACCIÓN
+   ========================================================== */
 .saldos {
     display: grid;
     gap: 10px;
 }
 
 .saldo {
-    background: #1e293b;
+    background: var(--tarjeta);
     border-radius: 12px;
     padding: 14px 16px;
     display: flex;
@@ -47,8 +135,24 @@ h2 {
     font-weight: 700;
 }
 
-.saldo .monto.neg {
-    color: #f87171;
+/* Tarjeta USD: total grande y, debajo, digital y efectivo */
+.saldo-usd {
+    flex-direction: column;
+    align-items: stretch;
+}
+
+.saldo-fila {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.saldo-usd .sub {
+    display: flex;
+    justify-content: space-between;
+    font-size: .85rem;
+    color: var(--apagado);
+    margin-top: 6px;
 }
 
 .acciones {
@@ -58,28 +162,86 @@ h2 {
     margin-top: 16px;
 }
 
-button {
-    background: #3b82f6;
-    color: #fff;
-    border: 0;
-    border-radius: 10px;
-    padding: 12px;
-    font-size: 1rem;
-    cursor: pointer;
+.acciones .principal,
+.acciones .ancho {
+    grid-column: 1 / -1;
 }
 
-button.sec {
-    background: #334155;
+
+/* ==========================================================
+   5. PESTAÑA GASTOS: FILTROS Y LISTA
+   ========================================================== */
+.filtros {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.filtros label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: .75rem;
+    color: var(--apagado);
+}
+
+.filtros select {
+    padding: 8px 4px;
+    font-size: .85rem;
 }
 
 #lista-gastos .vacio {
-    color: #64748b;
+    color: var(--tenue);
     padding: 12px 0;
 }
 
+.gasto {
+    background: var(--tarjeta);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.gasto small {
+    color: var(--apagado);
+    display: block;
+}
+
+.gasto .info {
+    cursor: pointer;
+    flex: 1;
+}
+
+.gasto .der {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.gasto .equiv {
+    font-size: .8rem;
+}
+
+.gasto .x {
+    background: none;
+    color: var(--tenue);
+    padding: 4px 8px;
+}
+
+
+/* ==========================================================
+   6. DIÁLOGOS
+   ========================================================== */
 dialog {
-    background: #1e293b;
-    color: #e2e8f0;
+    background: var(--tarjeta);
+    color: var(--texto);
     border: 0;
     border-radius: 14px;
     padding: 18px;
@@ -96,52 +258,16 @@ dialog form {
     gap: 10px;
 }
 
-input,
-select {
-    background: #0f172a;
-    color: #e2e8f0;
-    border: 1px solid #334155;
-    border-radius: 8px;
-    padding: 10px;
-    font-size: 1rem;
-    width: 100%;
-}
 
-.fila {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-}
-
-.gasto {
-    background: #1e293b;
-    border-radius: 10px;
-    padding: 10px 12px;
-    margin-bottom: 8px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-}
-
-.gasto small {
-    color: #94a3b8;
-    display: block;
-}
-
-.gasto .der {
-    text-align: right;
-    white-space: nowrap;
-}
-
-.gasto .x {
-    background: none;
-    color: #64748b;
-    padding: 4px 8px;
-}
-
+/* ==========================================================
+   7. PESTAÑA RESUMEN
+   ========================================================== */
 #res-moneda {
     margin-bottom: 10px;
+}
+
+#res-agrupar {
+    margin-bottom: 16px;
 }
 
 .res-total {
@@ -162,7 +288,7 @@ select {
 
 .res-barra {
     height: 6px;
-    background: #334155;
+    background: var(--borde);
     border-radius: 3px;
     margin-top: 4px;
 }
@@ -170,71 +296,11 @@ select {
 .res-barra span {
     display: block;
     height: 100%;
-    background: #3b82f6;
+    background: var(--acento);
     border-radius: 3px;
 }
 
-.tabs {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-    margin: 0 0 8px;
-}
-
-#form-cot {
-    display: grid;
-    gap: 10px;
-}
-
-.tab {
-    background: #334155;
-    color: #94a3b8;
-}
-
-.tab.activa {
-    background: #3b82f6;
-    color: #fff;
-}
-
-.panel[hidden] {
-    display: none;
-}
-
-#calc-res {
-    margin-top: 10px;
-    display: grid;
-    gap: 8px;
-}
-
-.gasto .info {
-    cursor: pointer;
-    flex: 1;
-}
-
-.filtros {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 6px;
-    margin-bottom: 10px;
-}
-
-.filtros select {
-    padding: 8px 4px;
-    font-size: .85rem;
-}
-
-.filtros label {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    font-size: .75rem;
-    color: #94a3b8;
-}
-
-#res-agrupar {
-    margin-bottom: 16px;
-}
-
+/* Presupuesto */
 .pres-card {
     margin-bottom: 24px;
 }
@@ -246,38 +312,32 @@ select {
     margin-top: 10px;
 }
 
-.pres-lin>span:last-child {
+.pres-lin > span:last-child {
     text-align: right;
 }
 
 .pres-lin small {
     display: block;
-    color: #94a3b8;
+    color: var(--apagado);
     font-size: .8rem;
 }
 
-.acciones {
+
+/* ==========================================================
+   8. PESTAÑA CAMBIO
+   ========================================================== */
+#calc-res {
+    margin-top: 10px;
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+#form-cot {
+    display: grid;
     gap: 10px;
 }
 
-.acciones .principal {
-    grid-column: 1 / -1;
-}
-
-.gasto .der {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-}
-
-.gasto .equiv {
-    font-size: .8rem;
-}
-
 .campo-cot {
-    flex: 1;
     min-width: 0;
     display: flex;
     flex-direction: column;
@@ -288,33 +348,4 @@ select {
     font-size: 13px;
     font-weight: 600;
     color: #aebed0;
-}
-
-#dia-viaje {
-    color: #94a3b8;
-    margin: -8px 0 12px;
-    font-size: .9rem;
-}
-
-.saldo-usd {
-    flex-direction: column;
-    align-items: stretch;
-}
-
-.saldo-fila {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
-.saldo-usd .sub {
-    display: flex;
-    justify-content: space-between;
-    font-size: .85rem;
-    color: #94a3b8;
-    margin-top: 6px;
-}
-
-.acciones .ancho {
-    grid-column: 1 / -1;
 }
