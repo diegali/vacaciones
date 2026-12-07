@@ -25,6 +25,7 @@ ESTADO ACTUAL: TODO FUNCIONANDO Y PROBADO (limpieza de app.js y style.css ya hec
 - PWA instalable (manifest + íconos 192/512 + service worker)
 - Funciona offline: Firestore con caché persistente; lo cargado sin señal se sube solo al volver internet (por eso las escrituras addDoc/setDoc/deleteDoc van SIN await)
 - La apiKey de Firebase en el código es pública por diseño (alerta de GitHub cerrada como falso positivo) y está restringida por referentes HTTP a diegali.github.io, vacaciones-4a79b.firebaseapp.com, localhost y 127.0.0.1
+- Los retoques trabajados el 07-12-2026 están en el clon de trabajo de esta sesión; verificar si ya se copiaron al proyecto local y publicaron en GitHub Pages.
 
 INTERFAZ
 - Arriba: título, línea "Día X de N" (renderDiaViaje(), usa las fechas del presupuesto; antes de salir dice "Faltan N días para salir", al terminar "Viaje terminado") y 3 pestañas (Gastos, Resumen, Cambio)
@@ -32,14 +33,15 @@ INTERFAZ
   - Disponible: tarjeta USD (total grande = digital + efectivo; debajo, chico y gris, "Digital" #saldo-USD y "Efectivo" #saldo-USDEF; el total es #saldo-USDTOT, clases .saldo-usd, .saldo-fila, .sub), tarjeta CLP y tarjeta ARS. Los negativos se ven en rojo (clase .neg, vale para cualquier número, incluidos Digital y Efectivo).
   - Debajo, línea #reservado: "Reservado para Diario y Compras: X USD". No existe la línea "Libre".
   - Botones dentro de .acciones (grid de 2 columnas): "+ Cargar fondos" y "Editar fondos" lado a lado; "Cambiar dólares" (clase "ancho") a todo el ancho; "+ Agregar gasto" (clase "principal") a todo el ancho debajo.
-  - Filtros (categoría, quién, moneda: #fil-cat, #fil-quien, #fil-moneda, con el título arriba de cada combo) y lista de gastos. Tocar un gasto lo abre para editarlo (mismo diálogo que "Agregar gasto", variable editandoId); botón ✕ lo borra. Los filtros solo afectan la lista, no el disponible ni el resumen. La fecha se muestra como dd-mm-aaaa con fmtFecha() (en Firestore se guarda aaaa-mm-dd).
+  - Filtros (categoría, quién, moneda: #fil-cat, #fil-quien, #fil-moneda, con el título arriba de cada combo) y lista de gastos. Tocar un gasto lo abre para editarlo (mismo diálogo que "Agregar gasto", variable editandoId); botón ✕ abre el modal compartido #dlg-confirmar-borrar antes de eliminar. Los filtros solo afectan la lista, no el disponible ni el resumen. La fecha se muestra como dd-mm-aaaa con fmtFecha() (en Firestore se guarda aaaa-mm-dd).
   - Cada gasto en CLP o USD muestra debajo del monto su equivalente en ARS ("≈ $ X ARS", clase .equiv, función equivARS(g)); los gastos en ARS no muestran equivalente.
 - Pestaña Resumen:
   - Selector de moneda #res-moneda (Todo en USD / CLP / ARS / Solo gastos en USD / CLP / ARS). "Todo en X" convierte con las cotizaciones.
   - Selector #res-agrupar: "Ver por categoría" / "Ver por quién". renderResumen() agrupa por g[campo] con barras, ordenado de mayor a menor.
   - Sección "Por día" con barras, fechas como dd/mm (sin año, a propósito; no depende de #res-agrupar).
-  - Sección "Presupuesto" (#presupuesto) y desplegable <details> "Definir presupuesto" (form #form-pres).
-- Pestaña Cambio (de arriba hacia abajo): calculadora rápida (monto + moneda de origen, arranca en CLP; al abrir la pestaña el cursor queda en #calc-monto con el contenido seleccionado; equivalentes en orden ARS, USD, CLP omitiendo la moneda de origen; está arriba para que el teclado no tape el resultado), cotizaciones (CLP por 1 USD y ARS por 1 USD, compartidas, labels en div.campo-cot) y "Cambios de dólares" (#lista-cambios, renderCambios()): cada cambio muestra "USD → CLP", fecha y cotización real, con ✕ para borrar (pide confirm()).
+  - Sección "Presupuesto" (#presupuesto) y desplegable <details> "Definir presupuesto" (form #form-pres). En pantallas de hasta 360 px, la fila de presupuesto de Compras apila el nombre y el importe.
+- Pestaña Cambio (de arriba hacia abajo): calculadora rápida (monto + moneda de origen, arranca en CLP; al abrir la pestaña el cursor queda en #calc-monto con el contenido seleccionado; equivalentes en orden ARS, USD, CLP omitiendo la moneda de origen; está arriba para que el teclado no tape el resultado), cotizaciones (CLP por 1 USD y ARS por 1 USD, compartidas, labels en div.campo-cot) y "Cambios de dólares" (#lista-cambios, renderCambios()): cada cambio muestra "USD → CLP", fecha y cotización real; botón ✕ abre #dlg-confirmar-borrar. El modal adapta título/mensaje/botón según borre gasto o cambio y solo cierra con Cancelar o Borrar (no cierra al tocar fuera ni con Escape).
+- En móviles (hasta 600 px), los diálogos de formularios se anclan arriba, tienen altura máxima según el viewport visible y scroll interno; app.js escucha visualViewport para mantener visible el campo enfocado al aparecer el teclado. Falta probar el comportamiento real en Samsung A35 y Nubia Focus 5G.
 - Categorías (en este orden en <select id="g-cat"> y en #fil-cat): Diario, Compras, Nafta, Viaje, Alojamiento
 - "Quién": General, Diego, Lau, Juli
 
@@ -83,26 +85,35 @@ MODELO DE DATOS
   - colección `cambios` con: usd, clp, tasa (clp/usd), fecha (YYYY-MM-DD), creado (ms).
 
 ESTRUCTURA DE ARCHIVOS
-- index.html (3 pestañas, secciones tab-gastos / tab-resumen / tab-cambio, 5 <dialog>: fondos, editar fondos, cambiar dólares, gasto, login)
-- css/style.css: ordenado en 8 secciones (variables y base, controles, pestañas, saldos y acciones, filtros y lista, diálogos, Resumen, Cambio). Colores en variables de :root (--fondo, --tarjeta, --borde, --texto, --apagado, --tenue, --acento, --rojo).
+- index.html (3 pestañas, secciones tab-gastos / tab-resumen / tab-cambio, 6 <dialog>: fondos, editar fondos, cambiar dólares, gasto, confirmar borrado, login)
+- css/style.css: ordenado en 8 secciones (variables y base, controles, pestañas, saldos y acciones, filtros y lista, diálogos, Resumen, Cambio); incluye reglas responsive para formularios móviles y presupuesto Compras en pantallas angostas. Colores en variables de :root (--fondo, --tarjeta, --borde, --texto, --apagado, --tenue, --acento, --rojo).
 - js/firebase.js (exporta db con persistentLocalCache y auth)
 - js/app.js (type="module"), ordenado en 8 secciones con encabezado:
   1. Imports
   2. Constantes y utilidades: MONEDAS, $, hoy, esc, fmt, fmtFecha, redondear, diasEntre
-  3. Estado: estadoInicial(), estado = { fondos, gastos, cambios, cot, pres }, desuscribir, editandoId
+  3. Estado: estadoInicial(), estado = { fondos, gastos, cambios, cot, pres }, desuscribir, editandoId y pendienteBorrado
   4. Cálculos: tasa, hayCotizaciones, gastadoUSD, gastadoEn, totalCambiadoUSD, totalRecibidoCLP, saldo, saldoUSDEF, gastosResumen, otrosGastosUSD, presupuestoDe, categoriasConPresupuesto, equivARS
   5. Render: renderResumen, renderResumenDia, renderCotizacion, renderCalc, renderPresupuesto, renderReservado, renderDiaViaje, renderCambios, renderSaldos, renderGastos; render() llama a todas
   6. Sincronización: iniciarSync() (onSnapshot de fondos, gastos, cotizaciones, presupuestos, cambios) y detenerSync()
   7. Eventos: pestañas, diálogos, fondos, editar fondos, cambiar dólares, gastos, filtros, Resumen, presupuesto, cotización y calculadora, login
   8. Arranque: onAuthStateChanged, render(), registro del service worker
-- sw.js (caché "vacaciones-vN", red primero con respaldo en caché; subir el número de versión cada vez que cambio archivos; confirmar el número actual en mi sw.js)
+- sw.js (caché actual del clon de trabajo: "vacaciones-v21"; red primero con respaldo en caché; subir el número al cambiar archivos y confirmar el valor en el proyecto local)
 - manifest.json
 - icons/icon-192.png e icons/icon-512.png
 
 FIREBASE
 - Proyecto: vacaciones-4a79b
 - Authentication con email/contraseña, 2 usuarios.
-- Reglas de Firestore: solo pueden leer/escribir esos 2 emails (verificar que viaje/presupuestos y la colección cambios estén permitidos si las reglas listan documentos o colecciones uno por uno).
+- Reglas de Firestore revisadas: `/{document=**}` permite leer/escribir cualquier documento si el usuario inició sesión y su email es `die.galindo@gmail.com` o `alau2102@gmail.com`. No hacen falta reglas separadas para `viaje`, `gastos` o `cambios`; tener presente que el permiso cubre toda la base.
+
+DECISIONES Y RETOQUES REVISADOS (2026-12-07)
+- Entrada decimal: Diego probó en su celular que el campo `type="number"` conserva la coma decimal. No cambiar los campos de monto.
+- El borrado de gastos y cambios usa el modal personalizado compartido; Cancelar conserva el documento y Borrar lo elimina. En cambios, el texto aclara que se recalculan USD efectivo y CLP. El modal no se cierra tocando afuera ni con Escape.
+- Los formularios se posicionan arriba en móvil y el presupuesto de Compras apila nombre/importe a 360 px o menos; el ajuste se probó con Chromium y viewport simulado, falta confirmarlo en los dos celulares reales.
+- No se modificó el formato de #reservado aunque puede partirse en pantallas angostas. Se decidió mantener la fila de gastos sin apilar porque las descripciones serán cortas. Los filtros siguen en 13.6 px; el zoom automático observado sería relevante principalmente para Safari/iPhone, no para los Android previstos.
+- Se decidió dejar por ahora la validación de documentos incompletos de Firestore como está. Un gasto sin fecha puede impedir renderizar la lista de gastos; un cambio sin fecha puede interrumpir el render antes de actualizar saldos. Los formularios normales requieren fecha.
+- Se revisó el manejo de errores de escrituras y se dejó sin cambios: mantener `addDoc`/`setDoc`/`deleteDoc` sin `await` es necesario para el flujo offline. Los errores de autenticación siguen mostrando un mensaje genérico; no se modificaron.
+- "Editar fondos" mantiene el comportamiento actual: un campo vacío se interpreta como cero.
 
 DESCARTADO
 - Leer precios con la cámara (OCR): no detectaba bien los números y era más lento que tipear.

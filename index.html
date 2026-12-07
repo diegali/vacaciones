@@ -242,6 +242,19 @@
         </form>
     </dialog>
 
+    <dialog id="dlg-confirmar-borrar" aria-labelledby="titulo-confirmar-borrar"
+        aria-describedby="texto-confirmar-borrar">
+        <div class="confirmar-contenido">
+            <div class="confirmar-icono" aria-hidden="true">!</div>
+            <h2 id="titulo-confirmar-borrar">¿Borrar este gasto?</h2>
+            <p id="texto-confirmar-borrar">No se puede deshacer. El gasto se eliminará de la lista compartida.</p>
+            <div class="confirmar-acciones">
+                <button id="btn-cancelar-borrado" type="button" class="sec">Cancelar</button>
+                <button id="btn-confirmar-borrado" type="button" class="peligro">Borrar gasto</button>
+            </div>
+        </div>
+    </dialog>
+
     <dialog id="dlg-login">
         <form id="form-login">
             <h2>Ingresar</h2>

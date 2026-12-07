@@ -258,6 +258,75 @@ dialog form {
     gap: 10px;
 }
 
+@media (max-width: 600px) {
+    dialog:not(#dlg-confirmar-borrar) {
+        position: fixed;
+        top: max(12px, env(safe-area-inset-top));
+        left: 0;
+        right: 0;
+        bottom: auto;
+        margin: 0 auto;
+        max-height: calc(100vh - 24px);
+        max-height: calc(var(--alto-viewport-visible, 100dvh) - 24px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+}
+
+#dlg-confirmar-borrar {
+    width: min(90vw, 360px);
+    padding: 24px;
+    border: 1px solid var(--borde);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, .4);
+}
+
+.confirmar-contenido {
+    display: grid;
+    gap: 12px;
+}
+
+.confirmar-icono {
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: rgba(248, 113, 113, .14);
+    color: var(--rojo);
+    font-size: 1.4rem;
+    font-weight: 700;
+}
+
+#dlg-confirmar-borrar h2 {
+    margin: 0;
+    color: var(--texto);
+    font-size: 1.15rem;
+}
+
+#dlg-confirmar-borrar p {
+    color: var(--apagado);
+    line-height: 1.45;
+}
+
+.confirmar-acciones {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 4px;
+}
+
+.confirmar-acciones button {
+    min-height: 46px;
+}
+
+.confirmar-acciones .peligro {
+    background: #dc2626;
+}
+
+.confirmar-acciones .peligro:hover {
+    background: #b91c1c;
+}
+
 
 /* ==========================================================
    7. PESTAÑA RESUMEN
@@ -284,6 +353,17 @@ dialog form {
 .res-top {
     display: flex;
     justify-content: space-between;
+}
+
+@media (max-width: 360px) {
+    .pres-card-compras .res-top {
+        display: grid;
+        gap: 2px;
+    }
+
+    .pres-card-compras .res-top span:last-child {
+        text-align: left;
+    }
 }
 
 .res-barra {

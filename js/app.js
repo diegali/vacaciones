@@ -49,6 +49,7 @@ const estadoInicial = () => ({
 let estado = estadoInicial();
 let desuscribir = [];
 let editandoId = null;
+let pendienteBorrado = null;
 
 
 /* ==========================================================
@@ -247,7 +248,7 @@ function renderPresupuesto() {
         }
 
         return `
-        <div class="pres-card">
+        <div class="pres-card${c === 'Compras' ? ' pres-card-compras' : ''}">
           <div class="res-top"><span>${c}</span><span>${fmt(gastado, 'USD')} de ${fmt(pres, 'USD')} USD</span></div>
           <div class="res-barra"><span style="width:${pct}%;${colorBarra}"></span></div>
           <div class="pres-lin" style="${rojo}"><span>Quedan</span>
@@ -494,9 +495,7 @@ $('form-cambiar').onsubmit = (e) => {
 $('lista-cambios').onclick = (e) => {
     const id = e.target.dataset.delcambio;
     if (!id) return;
-    if (confirm('¿Borrar este cambio? Los saldos de USD efectivo y CLP se recalculan.')) {
-        deleteDoc(doc(db, 'cambios', id));
-    }
+    abrirConfirmacionBorrado('cambios', id);
 };
 
 // --- Gastos: diálogo (agregar / editar) ---
@@ -572,10 +571,39 @@ $('form-gasto').onsubmit = (e) => {
 };
 
 // --- Lista de gastos: editar (tocar) o borrar (✕) ---
+$('btn-cancelar-borrado').onclick = () => $('dlg-confirmar-borrar').close();
+
+$('btn-confirmar-borrado').onclick = () => {
+    if (pendienteBorrado) {
+        deleteDoc(doc(db, pendienteBorrado.coleccion, pendienteBorrado.id));
+    }
+    pendienteBorrado = null;
+    $('dlg-confirmar-borrar').close();
+};
+
+$('dlg-confirmar-borrar').addEventListener('close', () => {
+    pendienteBorrado = null;
+});
+
+$('dlg-confirmar-borrar').addEventListener('cancel', (e) => {
+    e.preventDefault();
+});
+
+function abrirConfirmacionBorrado(coleccion, id) {
+    const esCambio = coleccion === 'cambios';
+    pendienteBorrado = { coleccion, id };
+    $('titulo-confirmar-borrar').textContent = esCambio ? '¿Borrar este cambio?' : '¿Borrar este gasto?';
+    $('texto-confirmar-borrar').textContent = esCambio
+        ? 'No se puede deshacer. Se recalcularán los saldos de USD efectivo y CLP.'
+        : 'No se puede deshacer. El gasto se eliminará de la lista compartida.';
+    $('btn-confirmar-borrado').textContent = esCambio ? 'Borrar cambio' : 'Borrar gasto';
+    $('dlg-confirmar-borrar').showModal();
+}
+
 $('lista-gastos').onclick = (e) => {
     const del = e.target.dataset.del;
     if (del) {
-        deleteDoc(doc(db, 'gastos', del));
+        abrirConfirmacionBorrado('gastos', del);
         return;
     }
     const info = e.target.closest('[data-edit]');
@@ -654,6 +682,22 @@ onAuthStateChanged(auth, (user) => {
 });
 
 render();
+
+function ajustarDialogosAlViewportVisible() {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+
+    document.documentElement.style.setProperty('--alto-viewport-visible', `${viewport.height}px`);
+
+    const dialogo = document.querySelector('dialog[open]:not(#dlg-confirmar-borrar)');
+    const campo = document.activeElement;
+    if (dialogo && campo && dialogo.contains(campo) && campo.matches('input, select, textarea')) {
+        requestAnimationFrame(() => campo.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+    }
+}
+
+ajustarDialogosAlViewportVisible();
+window.visualViewport?.addEventListener('resize', ajustarDialogosAlViewportVisible);
 
 if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js');
