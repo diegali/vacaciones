@@ -27,6 +27,13 @@ const fmt = (n, m) => {
         minimumFractionDigits: dec, maximumFractionDigits: dec
     }).format(n);
 };
+const fmtResumen = (n, m) => {
+    const dec = m === 'USD' ? 2 : 0;
+    const valor = new Intl.NumberFormat('es-AR', {
+        minimumFractionDigits: dec, maximumFractionDigits: dec
+    }).format(n);
+    return m === 'ARS' ? `$ ${valor}` : `${m} ${valor}`;
+};
 const fmtFecha = (f) => f.split('-').reverse().join('-');
 const redondear = (n) => Math.round(n * 100) / 100;
 
@@ -138,12 +145,12 @@ function renderResumen() {
     const total = gastos.reduce((s, g) => s + g.monto, 0);
 
     cont.innerHTML =
-        `<div class="res-total"><span>Total gastado</span><span>${fmt(total, m)}</span></div>` +
+        `<div class="res-total"><span>Total gastado</span><span>${fmtResumen(total, m)}</span></div>` +
         Object.entries(porCat)
             .sort((a, b) => b[1] - a[1])
             .map(([cat, monto]) => `
         <div class="res-fila">
-          <div class="res-top"><span>${cat}</span><span>${fmt(monto, m)}</span></div>
+          <div class="res-top"><span>${cat}</span><span>${fmtResumen(monto, m)}</span></div>
           <div class="res-barra"><span style="width:${(monto / total * 100).toFixed(1)}%"></span></div>
         </div>`).join('');
 }
@@ -167,7 +174,7 @@ function renderResumenDia() {
             const [, mes, d] = fecha.split('-');
             return `
         <div class="res-fila">
-          <div class="res-top"><span>${d}/${mes}</span><span>${fmt(monto, m)}</span></div>
+          <div class="res-top"><span>${d}/${mes}</span><span>${fmtResumen(monto, m)}</span></div>
           <div class="res-barra"><span style="width:${(monto / max * 100).toFixed(1)}%"></span></div>
         </div>`;
         }).join('');

@@ -1,15 +1,22 @@
 /* ==========================================================
-   1. VARIABLES Y BASE
+   1. PALETA, BASE Y TIPOGRAFÍA
    ========================================================== */
 :root {
-    --fondo: #0f172a;
-    --tarjeta: #1e293b;
-    --borde: #334155;
-    --texto: #e2e8f0;
-    --apagado: #94a3b8;
-    --tenue: #64748b;
-    --acento: #3b82f6;
-    --rojo: #f87171;
+    color-scheme: light;
+    --fondo: #f6f3ec;
+    --tarjeta: #ffffff;
+    --tarjeta-suave: #eef3f5;
+    --borde: #dce3e5;
+    --texto: #243743;
+    --apagado: #687981;
+    --tenue: #8a9698;
+    --acento: #286b91;
+    --acento-oscuro: #1d5475;
+    --acento-suave: #e2edf4;
+    --azul: #4f90b1;
+    --coral: #db7d61;
+    --rojo: #c94e46;
+    --sombra: 0 8px 22px rgba(43, 63, 70, .08);
 }
 
 * {
@@ -19,68 +26,173 @@
 }
 
 body {
-    font-family: system-ui, sans-serif;
-    background: var(--fondo);
-    color: var(--texto);
-    padding: 16px;
-    max-width: 480px;
+    max-width: 560px;
+    min-height: 100vh;
     margin: 0 auto;
+    padding: max(18px, env(safe-area-inset-top)) 16px max(36px, env(safe-area-inset-bottom));
+    background:
+        radial-gradient(ellipse at 95% 0%, rgba(83, 143, 174, .12), transparent 35%),
+        var(--fondo);
+    color: var(--texto);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
 }
 
 h1 {
-    font-size: 1.4rem;
-    margin-bottom: 16px;
+    margin-bottom: 7px;
+    color: var(--texto);
+    font-size: 1.55rem;
+    font-weight: 760;
+    letter-spacing: -.035em;
+    line-height: 1.2;
 }
 
 h2 {
+    margin: 24px 0 10px;
+    color: var(--texto);
     font-size: 1rem;
-    margin: 20px 0 8px;
-    color: var(--apagado);
+    font-weight: 720;
+    letter-spacing: -.01em;
 }
 
 .neg {
-    color: var(--rojo);
+    color: var(--rojo) !important;
 }
 
 #dia-viaje {
-    color: var(--apagado);
-    margin: -8px 0 12px;
-    font-size: .9rem;
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+    margin: 0 0 14px;
+    padding: 4px 10px;
+    border: 1px solid #cbdde7;
+    border-radius: 999px;
+    background: var(--acento-suave);
+    color: var(--acento-oscuro);
+    font-size: .82rem;
+    font-weight: 650;
+}
+
+#dia-viaje:empty {
+    display: none;
 }
 
 
 /* ==========================================================
-   2. CONTROLES: BOTONES, INPUTS, FILAS
+   2. BOTONES, INPUTS Y FILAS
    ========================================================== */
 button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 48px;
+    padding: 12px 15px;
+    border: 1px solid transparent;
+    border-radius: 14px;
     background: var(--acento);
+    box-shadow: 0 4px 10px rgba(40, 107, 145, .13);
     color: #fff;
-    border: 0;
-    border-radius: 10px;
-    padding: 12px;
-    font-size: 1rem;
     cursor: pointer;
+    font: inherit;
+    font-size: .96rem;
+    font-weight: 680;
+    line-height: 1.2;
+    text-align: center;
+    transition: background-color .16s ease, box-shadow .16s ease, transform .16s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+button:hover {
+    background: var(--acento-oscuro);
+    box-shadow: 0 6px 14px rgba(40, 107, 145, .2);
+}
+
+button:active {
+    transform: translateY(1px);
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+summary:focus-visible {
+    outline: 3px solid rgba(47, 111, 145, .32);
+    outline-offset: 2px;
 }
 
 button.sec {
-    background: var(--borde);
+    border-color: var(--borde);
+    background: var(--tarjeta);
+    box-shadow: 0 3px 10px rgba(43, 63, 70, .05);
+    color: var(--texto);
+}
+
+button.sec:hover {
+    border-color: #c6d8e1;
+    background: #f8fafb;
+}
+
+button.principal {
+    border-color: transparent;
+    background: linear-gradient(135deg, #397fa4, #286b91);
+    box-shadow: 0 7px 15px rgba(40, 107, 145, .22);
+}
+
+button.principal:hover {
+    background: linear-gradient(135deg, #2e7093, #1d5475);
+}
+
+button.peligro {
+    background: var(--rojo);
+}
+
+button.peligro:hover {
+    background: #ae3f39;
 }
 
 input,
 select {
-    background: var(--fondo);
-    color: var(--texto);
-    border: 1px solid var(--borde);
-    border-radius: 8px;
-    padding: 10px;
-    font-size: 1rem;
     width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    padding: 11px 13px;
+    border: 1px solid var(--borde);
+    border-radius: 12px;
+    background: #fff;
+    color: var(--texto);
+    font: inherit;
+    font-size: 1rem;
+    transition: border-color .16s ease, box-shadow .16s ease;
+}
+
+input::placeholder {
+    color: #91a1a2;
+}
+
+input:focus,
+select:focus {
+    border-color: #85adc2;
+    outline: 0;
+    box-shadow: 0 0 0 3px rgba(40, 107, 145, .12);
 }
 
 .fila {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 10px;
+}
+
+.tab svg,
+.acciones button svg {
+    width: 19px;
+    height: 19px;
+    flex: 0 0 auto;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
 }
 
 
@@ -88,20 +200,42 @@ select {
    3. PESTAÑAS
    ========================================================== */
 .tabs {
+    position: relative;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-    margin: 0 0 8px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+    margin: 2px 0 19px;
+    padding: 5px;
+    border: 1px solid #e4e6e2;
+    border-radius: 17px;
+    background: rgba(237, 233, 222, .82);
 }
 
 .tab {
-    background: var(--borde);
+    min-width: 0;
+    min-height: 46px;
+    padding: 9px 7px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    background: transparent;
+    box-shadow: none;
     color: var(--apagado);
+    font-size: .88rem;
+    font-weight: 680;
+    white-space: nowrap;
+}
+
+.tab:hover {
+    background: rgba(255, 255, 255, .55);
+    box-shadow: none;
+    color: var(--texto);
 }
 
 .tab.activa {
-    background: var(--acento);
-    color: #fff;
+    border-color: rgba(255, 255, 255, .8);
+    background: var(--tarjeta);
+    box-shadow: 0 3px 9px rgba(43, 63, 70, .09);
+    color: var(--acento-oscuro);
 }
 
 .panel[hidden] {
@@ -110,7 +244,7 @@ select {
 
 
 /* ==========================================================
-   4. PESTAÑA GASTOS: SALDOS Y BOTONES DE ACCIÓN
+   4. GASTOS: DISPONIBLES Y ACCIONES
    ========================================================== */
 .saldos {
     display: grid;
@@ -118,47 +252,85 @@ select {
 }
 
 .saldo {
-    background: var(--tarjeta);
-    border-radius: 12px;
-    padding: 14px 16px;
     display: flex;
-    justify-content: space-between;
     align-items: center;
+    justify-content: space-between;
+    min-width: 0;
+    padding: 15px 16px;
+    border: 1px solid rgba(220, 227, 229, .9);
+    border-radius: 17px;
+    background: var(--tarjeta);
+    box-shadow: var(--sombra);
 }
 
 .saldo .moneda {
-    font-weight: 600;
+    color: var(--apagado);
+    font-size: .82rem;
+    font-weight: 760;
+    letter-spacing: .06em;
 }
 
 .saldo .monto {
-    font-size: 1.3rem;
-    font-weight: 700;
+    color: var(--texto);
+    font-size: 1.18rem;
+    font-weight: 760;
+    letter-spacing: -.025em;
+    font-variant-numeric: tabular-nums;
 }
 
-/* Tarjeta USD: total grande y, debajo, digital y efectivo */
 .saldo-usd {
     flex-direction: column;
     align-items: stretch;
+    padding: 17px 18px;
+    border-color: #cfdee6;
+    background: linear-gradient(135deg, #fff 35%, #f2f6f8 100%);
+}
+
+.saldo-usd .moneda {
+    color: var(--acento-oscuro);
+}
+
+.saldo-usd .monto {
+    font-size: 1.55rem;
 }
 
 .saldo-fila {
     display: flex;
-    justify-content: space-between;
     align-items: center;
+    justify-content: space-between;
+    gap: 8px;
 }
 
 .saldo-usd .sub {
     display: flex;
     justify-content: space-between;
-    font-size: .85rem;
+    gap: 8px;
+    margin-top: 7px;
     color: var(--apagado);
-    margin-top: 6px;
+    font-size: .84rem;
+    font-variant-numeric: tabular-nums;
+}
+
+#reservado {
+    margin: 12px 2px 0;
+    padding: 10px 12px;
+    border: 1px solid #eadfc9;
+    border-radius: 12px;
+    background: rgba(248, 242, 229, .92);
+    color: #79684d;
+    font-size: .86rem;
+    font-weight: 620;
+    line-height: 1.45;
+}
+
+#reservado:empty {
+    display: none;
 }
 
 .acciones {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 9px;
     margin-top: 16px;
 }
 
@@ -167,72 +339,118 @@ select {
     grid-column: 1 / -1;
 }
 
+.acciones button {
+    min-width: 0;
+    padding-inline: 10px;
+    font-size: .9rem;
+}
+
+.acciones .principal {
+    min-height: 52px;
+    font-size: 1rem;
+}
+
 
 /* ==========================================================
-   5. PESTAÑA GASTOS: FILTROS Y LISTA
+   5. GASTOS: FILTROS Y MOVIMIENTOS
    ========================================================== */
 .filtros {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 6px;
-    margin-bottom: 10px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
 }
 
 .filtros label {
     display: flex;
+    min-width: 0;
     flex-direction: column;
-    gap: 4px;
-    font-size: .75rem;
+    gap: 5px;
     color: var(--apagado);
+    font-size: .76rem;
+    font-weight: 650;
 }
 
 .filtros select {
-    padding: 8px 4px;
-    font-size: .85rem;
+    min-height: 44px;
+    padding: 9px 6px;
+    border-radius: 11px;
+    font-size: .84rem;
 }
 
 #lista-gastos .vacio {
+    padding: 14px 2px;
     color: var(--tenue);
-    padding: 12px 0;
 }
 
 .gasto {
-    background: var(--tarjeta);
-    border-radius: 10px;
-    padding: 10px 12px;
-    margin-bottom: 8px;
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    gap: 8px;
+    justify-content: space-between;
+    gap: 9px;
+    min-width: 0;
+    margin-bottom: 9px;
+    padding: 12px 12px 12px 14px;
+    border: 1px solid rgba(220, 227, 229, .92);
+    border-radius: 15px;
+    background: var(--tarjeta);
+    box-shadow: 0 4px 13px rgba(43, 63, 70, .05);
 }
 
 .gasto small {
-    color: var(--apagado);
     display: block;
+    margin-top: 3px;
+    color: var(--apagado);
+    font-size: .79rem;
+    line-height: 1.35;
 }
 
 .gasto .info {
-    cursor: pointer;
+    min-width: 0;
     flex: 1;
+    color: var(--texto);
+    cursor: pointer;
+    font-weight: 630;
+    overflow-wrap: anywhere;
 }
 
 .gasto .der {
     display: flex;
     align-items: center;
     gap: 4px;
+    flex: 0 0 auto;
+    color: var(--texto);
+    font-size: .88rem;
+    font-weight: 680;
     text-align: right;
     white-space: nowrap;
 }
 
 .gasto .equiv {
-    font-size: .8rem;
+    color: var(--apagado);
+    font-size: .76rem;
+    font-weight: 500;
 }
 
 .gasto .x {
-    background: none;
-    color: var(--tenue);
-    padding: 4px 8px;
+    display: inline-grid;
+    width: 34px;
+    min-width: 34px;
+    min-height: 34px;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: #f7eeeb;
+    box-shadow: none;
+    color: #a66c61;
+    font-size: .88rem;
+}
+
+.gasto .x:hover {
+    background: #f8dfd9;
+    box-shadow: none;
+    color: var(--rojo);
 }
 
 
@@ -240,34 +458,56 @@ select {
    6. DIÁLOGOS
    ========================================================== */
 dialog {
-    background: var(--tarjeta);
-    color: var(--texto);
-    border: 0;
-    border-radius: 14px;
-    padding: 18px;
     width: min(92vw, 420px);
+    max-width: calc(100vw - 24px);
     margin: auto;
+    padding: 20px;
+    border: 1px solid var(--borde);
+    border-radius: 20px;
+    background: var(--tarjeta);
+    box-shadow: 0 24px 70px rgba(36, 55, 67, .22);
+    color: var(--texto);
 }
 
 dialog::backdrop {
-    background: rgba(0, 0, 0, .6);
+    background: rgba(30, 47, 59, .42);
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
 }
 
 dialog form {
     display: grid;
-    gap: 10px;
+    gap: 12px;
+}
+
+dialog h2 {
+    margin: 0 0 3px;
+    color: var(--texto);
+    font-size: 1.17rem;
+}
+
+dialog label {
+    display: grid;
+    gap: 6px;
+    color: var(--apagado);
+    font-size: .88rem;
+    font-weight: 620;
+}
+
+dialog .fila {
+    gap: 9px;
 }
 
 @media (max-width: 600px) {
     dialog:not(#dlg-confirmar-borrar) {
         position: fixed;
         top: max(12px, env(safe-area-inset-top));
-        left: 0;
         right: 0;
         bottom: auto;
-        margin: 0 auto;
+        left: 0;
         max-height: calc(100vh - 24px);
         max-height: calc(var(--alto-viewport-visible, 100dvh) - 24px);
+        margin: 0 auto;
         overflow-y: auto;
         overscroll-behavior: contain;
     }
@@ -276,8 +516,7 @@ dialog form {
 #dlg-confirmar-borrar {
     width: min(90vw, 360px);
     padding: 24px;
-    border: 1px solid var(--borde);
-    box-shadow: 0 20px 50px rgba(0, 0, 0, .4);
+    border-color: #e4d5d0;
 }
 
 .confirmar-contenido {
@@ -286,15 +525,15 @@ dialog form {
 }
 
 .confirmar-icono {
+    display: grid;
     width: 42px;
     height: 42px;
-    display: grid;
     place-items: center;
     border-radius: 50%;
-    background: rgba(248, 113, 113, .14);
-    color: var(--rojo);
+    background: #faebe6;
+    color: var(--coral);
     font-size: 1.4rem;
-    font-weight: 700;
+    font-weight: 760;
 }
 
 #dlg-confirmar-borrar h2 {
@@ -305,7 +544,7 @@ dialog form {
 
 #dlg-confirmar-borrar p {
     color: var(--apagado);
-    line-height: 1.45;
+    line-height: 1.5;
 }
 
 .confirmar-acciones {
@@ -320,39 +559,113 @@ dialog form {
 }
 
 .confirmar-acciones .peligro {
-    background: #dc2626;
+    background: var(--rojo);
 }
 
 .confirmar-acciones .peligro:hover {
-    background: #b91c1c;
+    background: #ae3f39;
 }
 
 
 /* ==========================================================
-   7. PESTAÑA RESUMEN
+   7. RESUMEN Y PRESUPUESTO
    ========================================================== */
-#res-moneda {
-    margin-bottom: 10px;
+#res-moneda,
+#res-agrupar {
+    display: block;
+    margin-bottom: 9px;
+    border-radius: 12px;
+    background-color: #fff;
 }
 
 #res-agrupar {
-    margin-bottom: 16px;
+    margin-bottom: 17px;
 }
 
 .res-total {
     display: flex;
     justify-content: space-between;
-    font-weight: 700;
-    margin-bottom: 12px;
+    gap: 12px;
+    margin-bottom: 14px;
+    padding: 13px 14px;
+    border: 1px solid #ccdde7;
+    border-radius: 14px;
+    background: var(--acento-suave);
+    color: var(--acento-oscuro);
+    font-weight: 760;
+    font-variant-numeric: tabular-nums;
 }
 
 .res-fila {
-    margin-bottom: 10px;
+    margin-bottom: 13px;
 }
 
 .res-top {
     display: flex;
     justify-content: space-between;
+    gap: 10px;
+    color: var(--texto);
+    font-size: .91rem;
+}
+
+.res-top span:last-child {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.res-barra {
+    height: 7px;
+    margin-top: 6px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #e8edef;
+}
+
+.res-barra span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #70a5c0, var(--acento));
+}
+
+.pres-card {
+    margin-bottom: 12px;
+    padding: 15px;
+    border: 1px solid var(--borde);
+    border-radius: 16px;
+    background: var(--tarjeta);
+    box-shadow: var(--sombra);
+}
+
+.pres-card .res-top {
+    align-items: baseline;
+    font-weight: 660;
+}
+
+.pres-card .res-top span:first-child {
+    font-weight: 760;
+}
+
+.pres-lin {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 12px;
+    color: var(--texto);
+    font-size: .9rem;
+}
+
+.pres-lin > span:last-child {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.pres-lin small {
+    display: block;
+    margin-top: 2px;
+    color: var(--apagado);
+    font-size: .78rem;
 }
 
 @media (max-width: 360px) {
@@ -366,66 +679,99 @@ dialog form {
     }
 }
 
-.res-barra {
-    height: 6px;
-    background: var(--borde);
-    border-radius: 3px;
-    margin-top: 4px;
+details {
+    margin-top: 17px;
+    padding: 13px 14px;
+    border: 1px solid var(--borde);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, .8);
 }
 
-.res-barra span {
-    display: block;
-    height: 100%;
-    background: var(--acento);
-    border-radius: 3px;
+details summary {
+    color: var(--acento-oscuro);
+    cursor: pointer;
+    font-weight: 680;
 }
 
-/* Presupuesto */
-.pres-card {
-    margin-bottom: 24px;
-}
-
-.pres-lin {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-top: 10px;
-}
-
-.pres-lin > span:last-child {
-    text-align: right;
-}
-
-.pres-lin small {
-    display: block;
-    color: var(--apagado);
-    font-size: .8rem;
+details form {
+    display: grid;
+    gap: 11px;
+    margin-top: 14px;
 }
 
 
 /* ==========================================================
-   8. PESTAÑA CAMBIO
+   8. CAMBIO Y COTIZACIONES
    ========================================================== */
+#tab-cambio > h2:first-child {
+    margin-top: 8px;
+}
+
 #calc-res {
-    margin-top: 10px;
     display: grid;
-    gap: 8px;
+    gap: 9px;
+    margin-top: 11px;
+}
+
+#calc-res .saldo {
+    border-radius: 15px;
+    background: linear-gradient(135deg, #fff, #f3f5f6);
 }
 
 #form-cot {
     display: grid;
-    gap: 10px;
+    gap: 11px;
 }
 
 .campo-cot {
-    min-width: 0;
     display: flex;
+    min-width: 0;
     flex-direction: column;
-    gap: 5px;
+    gap: 6px;
 }
 
 .campo-cot label {
-    font-size: 13px;
-    font-weight: 600;
-    color: #aebed0;
+    color: var(--apagado);
+    font-size: .83rem;
+    font-weight: 700;
+}
+
+#cot-info {
+    margin-top: 9px;
+    color: var(--apagado);
+    font-size: .85rem;
+}
+
+@media (min-width: 380px) {
+    .saldos {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .saldo-usd {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (min-width: 520px) {
+    body {
+        padding-right: 22px;
+        padding-left: 22px;
+    }
+
+    .tabs {
+        gap: 10px;
+    }
+
+    .acciones {
+        gap: 11px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+    }
 }
