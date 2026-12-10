@@ -18,14 +18,14 @@ JS vanilla (módulos ES) + Firebase (Auth + Firestore, importado desde CDN gstat
 OBJETIVO
 App para que mi esposa Lau y yo manejemos los gastos de las vacaciones en Chile, con datos compartidos en tiempo real entre los dos celulares.
 
-ESTADO ACTUAL: TODO FUNCIONANDO Y PROBADO (limpieza de app.js y style.css ya hecha)
+ESTADO ACTUAL: base publicada funcional; mejoras recientes aún en el clon local
 - Publicada en GitHub Pages: https://diegali.github.io/vacaciones/ (repo diegali/vacaciones)
 - Login con email/contraseña (2 usuarios: yo y Lau)
 - Sincronización en tiempo real entre dispositivos
 - PWA instalable (manifest + íconos 192/512 + service worker)
 - Funciona offline: Firestore con caché persistente; lo cargado sin señal se sube solo al volver internet (por eso las escrituras addDoc/setDoc/deleteDoc van SIN await)
 - La apiKey de Firebase en el código es pública por diseño (alerta de GitHub cerrada como falso positivo) y está restringida por referentes HTTP a diegali.github.io, vacaciones-4a79b.firebaseapp.com, localhost y 127.0.0.1
-- Los retoques trabajados el 07-12-2026 están en el clon de trabajo de esta sesión; verificar si ya se copiaron al proyecto local y publicaron en GitHub Pages.
+- El clon de trabajo de esta sesión contiene el rediseño visual y los puntos 1–3 implementados el 10-12-2026. Siguen sin commit ni publicación; verificar antes de copiarlos al proyecto local o publicarlos en GitHub Pages.
 
 INTERFAZ
 - Arriba: título, línea "Día X de N" (renderDiaViaje(), usa las fechas del presupuesto; antes de salir dice "Faltan N días para salir", al terminar "Viaje terminado") y 3 pestañas (Gastos, Resumen, Cambio)
@@ -33,7 +33,10 @@ INTERFAZ
   - Disponible: tarjeta USD (total grande = digital + efectivo; debajo, chico y gris, "Digital" #saldo-USD y "Efectivo" #saldo-USDEF; el total es #saldo-USDTOT, clases .saldo-usd, .saldo-fila, .sub), tarjeta CLP y tarjeta ARS. Los negativos se ven en rojo (clase .neg, vale para cualquier número, incluidos Digital y Efectivo).
   - Debajo, línea #reservado: "Reservado para Diario y Compras: X USD". No existe la línea "Libre".
   - Botones dentro de .acciones (grid de 2 columnas): "+ Cargar fondos" y "Editar fondos" lado a lado; "Cambiar dólares" (clase "ancho") a todo el ancho; "+ Agregar gasto" (clase "principal") a todo el ancho debajo.
-  - Filtros (categoría, quién, moneda: #fil-cat, #fil-quien, #fil-moneda, con el título arriba de cada combo) y lista de gastos. Tocar un gasto lo abre para editarlo (mismo diálogo que "Agregar gasto", variable editandoId); botón ✕ abre el modal compartido #dlg-confirmar-borrar antes de eliminar. Los filtros solo afectan la lista, no el disponible ni el resumen. La fecha se muestra como dd-mm-aaaa con fmtFecha() (en Firestore se guarda aaaa-mm-dd).
+  - Filtros categoría, quién y moneda (#fil-cat, #fil-quien, #fil-moneda), con el título arriba de cada combo. Los chips Hoy/Ayer (#fil-hoy, #fil-ayer) alternan con un toque y se combinan con esos filtros. Los filtros afectan solo la lista, no el disponible, resumen ni presupuesto.
+  - #lista-gastos agrupa por fecha y muestra subtotales diarios separados por CLP, USD y ARS, solo para las monedas presentes entre los gastos visibles. La fecha se muestra como dd-mm-aaaa con fmtFecha() (en Firestore se guarda aaaa-mm-dd).
+  - Tocar un gasto lo abre para editarlo (mismo diálogo que "Agregar gasto", variable editandoId); botón ✕ abre el modal compartido #dlg-confirmar-borrar antes de eliminar.
+  - En #dlg-gasto, #g-cat aparece antes de #g-desc y #g-monto. Al agregar un gasto nuevo hay chips Comida, Súper, Nafta y Estacionamiento: completan descripción y categoría, llaman a ajustarQuien() y enfocan #g-monto. Comida, Súper y Estacionamiento eligen Diario; Nafta elige Nafta. Los chips se ocultan al editar.
   - Cada gasto en CLP o USD muestra debajo del monto su equivalente en ARS ("≈ $ X ARS", clase .equiv, función equivARS(g)); los gastos en ARS no muestran equivalente.
 - Pestaña Resumen:
   - Selector de moneda #res-moneda (Todo en USD / CLP / ARS / Solo gastos en USD / CLP / ARS). "Todo en X" convierte con las cotizaciones.
@@ -41,7 +44,7 @@ INTERFAZ
   - Sección "Por día" con barras, fechas como dd/mm (sin año, a propósito; no depende de #res-agrupar).
   - Sección "Presupuesto" (#presupuesto) y desplegable <details> "Definir presupuesto" (form #form-pres). En pantallas de hasta 360 px, la fila de presupuesto de Compras apila el nombre y el importe.
 - Pestaña Cambio (de arriba hacia abajo): calculadora rápida (monto + moneda de origen, arranca en CLP; al abrir la pestaña el cursor queda en #calc-monto con el contenido seleccionado; equivalentes en orden ARS, USD, CLP omitiendo la moneda de origen; está arriba para que el teclado no tape el resultado), cotizaciones (CLP por 1 USD y ARS por 1 USD, compartidas, labels en div.campo-cot) y "Cambios de dólares" (#lista-cambios, renderCambios()): cada cambio muestra "USD → CLP", fecha y cotización real; botón ✕ abre #dlg-confirmar-borrar. El modal adapta título/mensaje/botón según borre gasto o cambio y solo cierra con Cancelar o Borrar (no cierra al tocar fuera ni con Escape).
-- En móviles (hasta 600 px), los diálogos de formularios se anclan arriba, tienen altura máxima según el viewport visible y scroll interno; app.js escucha visualViewport para mantener visible el campo enfocado al aparecer el teclado. Falta probar el comportamiento real en Samsung A35 y Nubia Focus 5G.
+- En móviles (hasta 600 px), los diálogos de formularios se anclan arriba, tienen altura máxima según el viewport visible y scroll interno; app.js escucha visualViewport para mantener visible el campo enfocado al aparecer el teclado. Los chips rápidos de gasto se muestran en dos columnas y enfocan el monto. Falta probar el comportamiento real en Samsung A35 y Nubia Focus 5G.
 - Categorías (en este orden en <select id="g-cat"> y en #fil-cat): Diario, Compras, Nafta, Viaje, Alojamiento
 - "Quién": General, Diego, Lau, Juli
 
@@ -90,14 +93,14 @@ ESTRUCTURA DE ARCHIVOS
 - js/firebase.js (exporta db con persistentLocalCache y auth)
 - js/app.js (type="module"), ordenado en 8 secciones con encabezado:
   1. Imports
-  2. Constantes y utilidades: MONEDAS, $, hoy, esc, fmt, fmtFecha, redondear, diasEntre
-  3. Estado: estadoInicial(), estado = { fondos, gastos, cambios, cot, pres }, desuscribir, editandoId y pendienteBorrado
+  2. Constantes y utilidades: MONEDAS, $, hoy, fechaAyer, esc, fmt, fmtFecha, redondear, diasEntre
+  3. Estado: estadoInicial(), estado = { fondos, gastos, cambios, cot, pres }, desuscribir, editandoId, pendienteBorrado y filtroRapidoFecha
   4. Cálculos: tasa, hayCotizaciones, gastadoUSD, gastadoEn, totalCambiadoUSD, totalRecibidoCLP, saldo, saldoUSDEF, gastosResumen, otrosGastosUSD, presupuestoDe, categoriasConPresupuesto, equivARS
   5. Render: renderResumen, renderResumenDia, renderCotizacion, renderCalc, renderPresupuesto, renderReservado, renderDiaViaje, renderCambios, renderSaldos, renderGastos; render() llama a todas
   6. Sincronización: iniciarSync() (onSnapshot de fondos, gastos, cotizaciones, presupuestos, cambios) y detenerSync()
-  7. Eventos: pestañas, diálogos, fondos, editar fondos, cambiar dólares, gastos, filtros, Resumen, presupuesto, cotización y calculadora, login
+  7. Eventos: pestañas, diálogos, fondos, editar fondos, cambiar dólares, gastos, atajos de gasto, filtros rápidos y selectores, Resumen, presupuesto, cotización y calculadora, login
   8. Arranque: onAuthStateChanged, render(), registro del service worker
-- sw.js (caché actual del clon de trabajo: "vacaciones-v21"; red primero con respaldo en caché; subir el número al cambiar archivos y confirmar el valor en el proyecto local)
+- sw.js (caché actual: "vacaciones-v28"; red primero con respaldo en caché; subir el número al cambiar archivos y confirmar el valor en el proyecto local)
 - manifest.json
 - icons/icon-192.png e icons/icon-512.png
 
@@ -115,6 +118,12 @@ DECISIONES Y RETOQUES REVISADOS (2026-12-07)
 - Se revisó el manejo de errores de escrituras y se dejó sin cambios: mantener `addDoc`/`setDoc`/`deleteDoc` sin `await` es necesario para el flujo offline. Los errores de autenticación siguen mostrando un mensaje genérico; no se modificaron.
 - "Editar fondos" mantiene el comportamiento actual: un campo vacío se interpreta como cero.
 
+CAMBIOS IMPLEMENTADOS EN EL CLON LOCAL (2026-12-10)
+- Los subtotales diarios y los filtros Hoy/Ayer usan los gastos ya cargados en memoria. No cambian saldos, presupuesto ni datos guardados.
+- Para estos tres puntos no se modificaron Firestore, iniciarSync(), sw.js ni las escrituras offline sin await.
+- Se verificaron con pruebas de funciones la suma por moneda/fecha, los filtros y el cruce de mes/año, los atajos, el foco en #g-monto y el ocultamiento de chips al editar. También pasaron node --check y git diff --check.
+- Falta probar visualmente y de punta a punta en los dos teléfonos. Los cambios siguen sin commit ni publicación.
+
 DESCARTADO
 - Leer precios con la cámara (OCR): no detectaba bien los números y era más lento que tipear.
 - Traer la cotización automática del día.
@@ -131,4 +140,4 @@ IDEAS SIN DEFINIR (no urgentes)
 - Presupuesto para Alojamiento, Nafta y Viaje (para saber cuánto queda para esas categorías)
 
 PRÓXIMO PASO
-Faltan definir nuevos retoques. Antes del viaje: hacer un commit/tag del estado actual y probar todo de punta a punta en los dos celulares.
+Probar el clon con Live Server y en Samsung A35 y Nubia Focus 5G, en especial los filtros Hoy/Ayer, los atajos y el teclado al enfocar #g-monto. Antes del viaje, después de validar y decidirlo, hacer commit/tag y probar todo de punta a punta en los dos celulares.

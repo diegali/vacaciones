@@ -8,6 +8,7 @@
     <title>Vacaciones Chile</title>
     <link rel="stylesheet" href="css/style.css">
     <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="icons/icon-192.png">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
 </head>
 
@@ -92,6 +93,10 @@
                     <option>ARS</option>
                 </select>
             </label>
+            <div class="filtros-rapidos" role="group" aria-label="Filtrar gastos por fecha">
+                <button id="fil-hoy" class="chip" type="button" aria-pressed="false">Hoy</button>
+                <button id="fil-ayer" class="chip" type="button" aria-pressed="false">Ayer</button>
+            </div>
         </div>
         <div id="lista-gastos">
             <p class="vacio">Todavía no hay gastos.</p>
@@ -226,6 +231,19 @@
     <dialog id="dlg-gasto">
         <form id="form-gasto">
             <h2 id="g-titulo">Agregar gasto</h2>
+            <div id="atajos-gasto" class="gasto-atajos" hidden>
+                <button type="button" class="sec" data-atajo-gasto data-desc="Comida" data-cat="Diario">Comida</button>
+                <button type="button" class="sec" data-atajo-gasto data-desc="Súper" data-cat="Diario">Súper</button>
+                <button type="button" class="sec" data-atajo-gasto data-desc="Nafta" data-cat="Nafta">Nafta</button>
+                <button type="button" class="sec" data-atajo-gasto data-desc="Estacionamiento" data-cat="Diario">Estacionamiento</button>
+            </div>
+            <select id="g-cat">
+                <option>Diario</option>
+                <option>Compras</option>
+                <option>Nafta</option>
+                <option>Viaje</option>
+                <option>Alojamiento</option>
+            </select>
             <input id="g-desc" type="text" placeholder="Descripción" required>
             <div class="fila">
                 <input id="g-monto" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Monto" required>
@@ -235,13 +253,6 @@
                     <option>ARS</option>
                 </select>
             </div>
-            <select id="g-cat">
-                <option>Diario</option>
-                <option>Compras</option>
-                <option>Nafta</option>
-                <option>Viaje</option>
-                <option>Alojamiento</option>
-            </select>
             <div id="reparto" hidden>
                 <input id="r-Diego" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Monto Diego">
                 <input id="r-Lau" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Monto Lau">

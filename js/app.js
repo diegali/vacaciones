@@ -18,22 +18,25 @@ const MONEDAS = ['USD', 'CLP', 'ARS'];
 
 const $ = (id) => document.getElementById(id);
 const hoy = () => new Date().toLocaleDateString('en-CA');
+const fechaAyer = () => {
+    const fecha = new Date(`${hoy()}T00:00:00`);
+    fecha.setDate(fecha.getDate() - 1);
+    const anio = fecha.getFullYear();
+    const mes = String(fecha.getMonth() + 1).padStart(2, '0');
+    const dia = String(fecha.getDate()).padStart(2, '0');
+    return `${anio}-${mes}-${dia}`;
+};
 const esc = (s) => s.replace(/[&<>"']/g, c =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const fmt = (n, m) => {
+const fmtNumero = (n, m) => {
     const dec = m === 'USD' ? 2 : 0;
-    return '$ ' + new Intl.NumberFormat('es-AR', {
+    return new Intl.NumberFormat('es-AR', {
         minimumFractionDigits: dec, maximumFractionDigits: dec
     }).format(n);
 };
-const fmtResumen = (n, m) => {
-    const dec = m === 'USD' ? 2 : 0;
-    const valor = new Intl.NumberFormat('es-AR', {
-        minimumFractionDigits: dec, maximumFractionDigits: dec
-    }).format(n);
-    return m === 'ARS' ? `$ ${valor}` : `${m} ${valor}`;
-};
+const fmt = (n, m) => m === 'ARS' ? `$ ${fmtNumero(n, m)}` : `${m} ${fmtNumero(n, m)}`;
+const fmtSinCodigo = (n, m) => m === 'ARS' ? `$ ${fmtNumero(n, m)}` : fmtNumero(n, m);
 const fmtFecha = (f) => f.split('-').reverse().join('-');
 const redondear = (n) => Math.round(n * 100) / 100;
 
@@ -57,6 +60,7 @@ let estado = estadoInicial();
 let desuscribir = [];
 let editandoId = null;
 let pendienteBorrado = null;
+let filtroRapidoFecha = null;
 
 
 /* ==========================================================
@@ -145,12 +149,12 @@ function renderResumen() {
     const total = gastos.reduce((s, g) => s + g.monto, 0);
 
     cont.innerHTML =
-        `<div class="res-total"><span>Total gastado</span><span>${fmtResumen(total, m)}</span></div>` +
+        `<div class="res-total"><span>Total gastado</span><span>${fmt(total, m)}</span></div>` +
         Object.entries(porCat)
             .sort((a, b) => b[1] - a[1])
             .map(([cat, monto]) => `
         <div class="res-fila">
-          <div class="res-top"><span>${cat}</span><span>${fmtResumen(monto, m)}</span></div>
+          <div class="res-top"><span>${cat}</span><span>${fmt(monto, m)}</span></div>
           <div class="res-barra"><span style="width:${(monto / total * 100).toFixed(1)}%"></span></div>
         </div>`).join('');
 }
@@ -174,7 +178,7 @@ function renderResumenDia() {
             const [, mes, d] = fecha.split('-');
             return `
         <div class="res-fila">
-          <div class="res-top"><span>${d}/${mes}</span><span>${fmtResumen(monto, m)}</span></div>
+          <div class="res-top"><span>${d}/${mes}</span><span>${fmt(monto, m)}</span></div>
           <div class="res-barra"><span style="width:${(monto / max * 100).toFixed(1)}%"></span></div>
         </div>`;
         }).join('');
@@ -204,7 +208,7 @@ function renderCalc() {
     cont.innerHTML = orden.filter(m => m !== de).map(m => `
     <div class="saldo">
       <span class="moneda">${m}</span>
-      <span class="monto">${fmt(usd * tasa(m), m)}</span>
+      <span class="monto">${fmtSinCodigo(usd * tasa(m), m)}</span>
     </div>`).join('');
 }
 
@@ -242,24 +246,24 @@ function renderPresupuesto() {
             if (dias > 0) {
                 const pd = quedan / dias;
                 porDia = `<div class="pres-lin" style="${rojo}"><span>Por día (${dias} días)</span>
-                  <span>${fmt(pd, 'USD')} USD<small>${fmt(pd * tasa('CLP'), 'CLP')} CLP</small></span></div>`;
+                  <span>${fmt(pd, 'USD')}<small>${fmt(pd * tasa('CLP'), 'CLP')}</small></span></div>`;
 
                 if (hoy() >= inicio) {
                     const gHoy = gastadoUSD(g => g.cat === 'Diario' && g.fecha === hoy());
                     const permitido = Math.max((quedan + gHoy) / dias, 0);
                     const rojoHoy = gHoy > permitido ? 'color:#f87171' : '';
                     porDia += `<div class="pres-lin" style="${rojoHoy}"><span>Hoy</span>
-                      <span>${fmt(gHoy, 'USD')} de ${fmt(permitido, 'USD')} USD<small>${fmt(gHoy * tasa('CLP'), 'CLP')} de ${fmt(permitido * tasa('CLP'), 'CLP')} CLP</small></span></div>`;
+                      <span>${fmt(gHoy, 'USD')} de ${fmt(permitido, 'USD')}<small>${fmt(gHoy * tasa('CLP'), 'CLP')} de ${fmt(permitido * tasa('CLP'), 'CLP')}</small></span></div>`;
                 }
             }
         }
 
         return `
         <div class="pres-card${c === 'Compras' ? ' pres-card-compras' : ''}">
-          <div class="res-top"><span>${c}</span><span>${fmt(gastado, 'USD')} de ${fmt(pres, 'USD')} USD</span></div>
+          <div class="res-top"><span>${c}</span><span>${fmt(gastado, 'USD')} de ${fmt(pres, 'USD')}</span></div>
           <div class="res-barra"><span style="width:${pct}%;${colorBarra}"></span></div>
           <div class="pres-lin" style="${rojo}"><span>Quedan</span>
-            <span>${fmt(quedan, 'USD')} USD<small>${fmt(quedan * tasa('CLP'), 'CLP')} CLP</small></span></div>
+            <span>${fmt(quedan, 'USD')}<small>${fmt(quedan * tasa('CLP'), 'CLP')}</small></span></div>
           ${porDia}
         </div>`;
     }).join('');
@@ -276,7 +280,7 @@ function renderReservado() {
         const gastado = gastadoUSD(g => g.cat === c);
         return total + Math.max(presupuestoDe(c) - gastado, 0);
     }, 0);
-    el.textContent = `Reservado para Diario y Compras: ${fmt(reservado, 'USD')} USD`;
+    el.textContent = `Reservado para Diario y Compras: ${fmt(reservado, 'USD')}`;
 }
 
 function renderDiaViaje() {
@@ -305,7 +309,7 @@ function renderCambios() {
         .map(c => `
       <div class="gasto">
         <div class="info">
-          ${fmt(c.usd, 'USD')} USD → ${fmt(c.clp, 'CLP')} CLP
+          ${fmt(c.usd, 'USD')} → ${fmt(c.clp, 'CLP')}
           <small>${fmtFecha(c.fecha)} · 1 USD = ${(c.clp / c.usd).toFixed(2)} CLP</small>
         </div>
         <div class="der">
@@ -318,45 +322,80 @@ function renderSaldos() {
     MONEDAS.forEach(m => {
         const el = $('saldo-' + m);
         const s = saldo(m);
-        el.textContent = fmt(s, m);
+        el.textContent = fmtSinCodigo(s, m);
         el.classList.toggle('neg', s < 0);
     });
 
     const sef = saldoUSDEF();
-    $('saldo-USDEF').textContent = fmt(sef, 'USD');
+    $('saldo-USDEF').textContent = fmtSinCodigo(sef, 'USD');
     $('saldo-USDEF').classList.toggle('neg', sef < 0);
 
     const stot = saldo('USD') + sef;
-    $('saldo-USDTOT').textContent = fmt(stot, 'USD');
+    $('saldo-USDTOT').textContent = fmtSinCodigo(stot, 'USD');
     $('saldo-USDTOT').classList.toggle('neg', stot < 0);
 }
 
 function renderGastos() {
     const lista = $('lista-gastos');
     const fc = $('fil-cat').value, fq = $('fil-quien').value, fm = $('fil-moneda').value;
+    const fechaRapida = filtroRapidoFecha === 'hoy' ? hoy()
+        : filtroRapidoFecha === 'ayer' ? fechaAyer() : null;
+    const btnHoy = $('fil-hoy'), btnAyer = $('fil-ayer');
+    btnHoy.classList.toggle('activo', filtroRapidoFecha === 'hoy');
+    btnHoy.setAttribute('aria-pressed', String(filtroRapidoFecha === 'hoy'));
+    btnAyer.classList.toggle('activo', filtroRapidoFecha === 'ayer');
+    btnAyer.setAttribute('aria-pressed', String(filtroRapidoFecha === 'ayer'));
     const visibles = estado.gastos.filter(g =>
-        (!fc || g.cat === fc) && (!fq || g.quien === fq) && (!fm || g.moneda === fm));
+        (!fc || g.cat === fc) && (!fq || g.quien === fq) && (!fm || g.moneda === fm) &&
+        (!fechaRapida || g.fecha === fechaRapida));
     if (!visibles.length) {
         lista.innerHTML = '<p class="vacio">' +
             (estado.gastos.length ? 'No hay gastos con esos filtros.' : 'Todavía no hay gastos.') + '</p>';
         return;
     }
+    const totalesPorFecha = new Map();
+    visibles.forEach(g => {
+        const total = totalesPorFecha.get(g.fecha) || {
+            CLP: 0, USD: 0, ARS: 0, monedas: new Set()
+        };
+        total[g.moneda] += g.monto;
+        total.monedas.add(g.moneda);
+        totalesPorFecha.set(g.fecha, total);
+    });
+    const encabezadoFecha = fecha => {
+        const total = totalesPorFecha.get(fecha);
+        const subtotales = ['CLP', 'USD', 'ARS']
+            .filter(m => total.monedas.has(m))
+            .map(m => `<span class="fecha-total">${fmt(total[m], m)}${m === 'ARS' ? ' ARS' : ''}</span>`)
+            .join('');
+        return `<div class="separador-fecha">
+          <h3>${fmtFecha(fecha)}</h3>
+          <div class="fecha-totales">${subtotales}</div>
+        </div>`;
+    };
+    let fechaActual = null;
     lista.innerHTML = visibles
         .sort((a, b) => b.fecha.localeCompare(a.fecha) || b.creado - a.creado)
-        .map(g => `
+        .map(g => {
+            const separador = g.fecha === fechaActual
+                ? ''
+                : encabezadoFecha(g.fecha);
+            fechaActual = g.fecha;
+            return `${separador}
       <div class="gasto">
         <div class="info" data-edit="${g.id}">
           ${esc(g.desc)}
-          <small>${g.cat} · ${g.quien} · ${fmtFecha(g.fecha)}</small>
+          <small>${g.cat} · ${g.quien}</small>
         </div>
         <div class="der">
           <div>
-            ${fmt(g.monto, g.moneda)} ${g.moneda}
+            ${fmt(g.monto, g.moneda)}${g.moneda === 'ARS' ? ' ARS' : ''}
             ${equivARS(g)}
           </div>
           <button class="x" data-del="${g.id}">✕</button>
         </div>
-      </div>`).join('');
+      </div>`;
+        }).join('');
 }
 
 function render() {
@@ -522,6 +561,16 @@ function ajustarQuien() {
 }
 $('g-cat').onchange = ajustarQuien;
 
+document.querySelectorAll('[data-atajo-gasto]').forEach(boton => {
+    boton.onclick = () => {
+        if (editandoId) return;
+        $('g-desc').value = boton.dataset.desc;
+        $('g-cat').value = boton.dataset.cat;
+        ajustarQuien();
+        $('g-monto').focus();
+    };
+});
+
 // Mostrar reparto solo en Compras nuevas
 function actualizarReparto() {
     const repartir = $('g-cat').value === 'Compras' && !editandoId;
@@ -535,6 +584,7 @@ $('btn-gasto').onclick = () => {
     editandoId = null;
     $('g-titulo').textContent = 'Agregar gasto';
     $('form-gasto').reset();
+    $('atajos-gasto').hidden = false;
     $('g-fecha').value = hoy();
     ajustarQuien();
     $('dlg-gasto').showModal();
@@ -618,6 +668,7 @@ $('lista-gastos').onclick = (e) => {
     const g = estado.gastos.find(x => x.id === info.dataset.edit);
     if (!g) return;
     editandoId = g.id;
+    $('atajos-gasto').hidden = true;
     $('g-titulo').textContent = 'Editar gasto';
     $('g-desc').value = g.desc;
     $('g-monto').value = g.monto;
@@ -631,6 +682,13 @@ $('lista-gastos').onclick = (e) => {
 
 // --- Filtros de la lista de gastos ---
 ['fil-cat', 'fil-quien', 'fil-moneda'].forEach(id => { $(id).onchange = render; });
+
+function alternarFiltroFecha(tipo) {
+    filtroRapidoFecha = filtroRapidoFecha === tipo ? null : tipo;
+    renderGastos();
+}
+$('fil-hoy').onclick = () => alternarFiltroFecha('hoy');
+$('fil-ayer').onclick = () => alternarFiltroFecha('ayer');
 
 // --- Resumen ---
 $('res-moneda').onchange = render;
