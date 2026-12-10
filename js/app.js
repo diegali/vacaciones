@@ -564,10 +564,11 @@ $('g-cat').onchange = ajustarQuien;
 document.querySelectorAll('[data-atajo-gasto]').forEach(boton => {
     boton.onclick = () => {
         if (editandoId) return;
-        $('g-desc').value = boton.dataset.desc;
+        if (boton.dataset.desc) $('g-desc').value = boton.dataset.desc;
         $('g-cat').value = boton.dataset.cat;
         ajustarQuien();
-        $('g-monto').focus();
+        const campoEnfoque = boton.dataset.cat === 'Compras' ? $('g-desc') : $('g-monto');
+        campoEnfoque.focus();
     };
 });
 

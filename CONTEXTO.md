@@ -36,7 +36,7 @@ INTERFAZ
   - Filtros categoría, quién y moneda (#fil-cat, #fil-quien, #fil-moneda), con el título arriba de cada combo. Los chips Hoy/Ayer (#fil-hoy, #fil-ayer) alternan con un toque y se combinan con esos filtros. Los filtros afectan solo la lista, no el disponible, resumen ni presupuesto.
   - #lista-gastos agrupa por fecha y muestra subtotales diarios separados por CLP, USD y ARS, solo para las monedas presentes entre los gastos visibles. La fecha se muestra como dd-mm-aaaa con fmtFecha() (en Firestore se guarda aaaa-mm-dd).
   - Tocar un gasto lo abre para editarlo (mismo diálogo que "Agregar gasto", variable editandoId); botón ✕ abre el modal compartido #dlg-confirmar-borrar antes de eliminar.
-  - En #dlg-gasto, #g-cat aparece antes de #g-desc y #g-monto. Al agregar un gasto nuevo hay chips Comida, Súper, Nafta y Estacionamiento: completan descripción y categoría, llaman a ajustarQuien() y enfocan #g-monto. Comida, Súper y Estacionamiento eligen Diario; Nafta elige Nafta. Los chips se ocultan al editar.
+  - En #dlg-gasto, #g-cat aparece antes de #g-desc y #g-monto. Al agregar un gasto nuevo hay seis chips en tres columnas: Comida, Súper, Nafta, Estac. (descripción Estacionamiento), Varios y Compras. Completan categoría y llaman a ajustarQuien(); todos completan descripción excepto Compras, que no la modifica y enfoca #g-desc. Comida, Súper, Estacionamiento y Varios eligen Diario; Nafta elige Nafta; Compras elige Compras. Los otros chips enfocan #g-monto. Varios sirve para gastos generales, por ejemplo kioscos. Los chips se ocultan al editar.
   - Cada gasto en CLP o USD muestra debajo del monto su equivalente en ARS ("≈ $ X ARS", clase .equiv, función equivARS(g)); los gastos en ARS no muestran equivalente.
 - Pestaña Resumen:
   - Selector de moneda #res-moneda (Todo en USD / CLP / ARS / Solo gastos en USD / CLP / ARS). "Todo en X" convierte con las cotizaciones.
@@ -44,7 +44,7 @@ INTERFAZ
   - Sección "Por día" con barras, fechas como dd/mm (sin año, a propósito; no depende de #res-agrupar).
   - Sección "Presupuesto" (#presupuesto) y desplegable <details> "Definir presupuesto" (form #form-pres). En pantallas de hasta 360 px, la fila de presupuesto de Compras apila el nombre y el importe.
 - Pestaña Cambio (de arriba hacia abajo): calculadora rápida (monto + moneda de origen, arranca en CLP; al abrir la pestaña el cursor queda en #calc-monto con el contenido seleccionado; equivalentes en orden ARS, USD, CLP omitiendo la moneda de origen; está arriba para que el teclado no tape el resultado), cotizaciones (CLP por 1 USD y ARS por 1 USD, compartidas, labels en div.campo-cot) y "Cambios de dólares" (#lista-cambios, renderCambios()): cada cambio muestra "USD → CLP", fecha y cotización real; botón ✕ abre #dlg-confirmar-borrar. El modal adapta título/mensaje/botón según borre gasto o cambio y solo cierra con Cancelar o Borrar (no cierra al tocar fuera ni con Escape).
-- En móviles (hasta 600 px), los diálogos de formularios se anclan arriba, tienen altura máxima según el viewport visible y scroll interno; app.js escucha visualViewport para mantener visible el campo enfocado al aparecer el teclado. Los chips rápidos de gasto se muestran en dos columnas y enfocan el monto. Falta probar el comportamiento real en Samsung A35 y Nubia Focus 5G.
+- En móviles (hasta 600 px), los diálogos de formularios se anclan arriba, tienen altura máxima según el viewport visible y scroll interno; app.js escucha visualViewport para mantener visible el campo enfocado al aparecer el teclado. Los chips rápidos de gasto se muestran en tres columnas. Falta probar el comportamiento real en Samsung A35 y Nubia Focus 5G.
 - Categorías (en este orden en <select id="g-cat"> y en #fil-cat): Diario, Compras, Nafta, Viaje, Alojamiento
 - "Quién": General, Diego, Lau, Juli
 
@@ -121,7 +121,7 @@ DECISIONES Y RETOQUES REVISADOS (2026-12-07)
 CAMBIOS IMPLEMENTADOS EN EL CLON LOCAL (2026-12-10)
 - Los subtotales diarios y los filtros Hoy/Ayer usan los gastos ya cargados en memoria. No cambian saldos, presupuesto ni datos guardados.
 - Para estos tres puntos no se modificaron Firestore, iniciarSync(), sw.js ni las escrituras offline sin await.
-- Se verificaron con pruebas de funciones la suma por moneda/fecha, los filtros y el cruce de mes/año, los atajos, el foco en #g-monto y el ocultamiento de chips al editar. También pasaron node --check y git diff --check.
+- Se verificaron con pruebas de funciones la suma por moneda/fecha, los filtros y el cruce de mes/año, los atajos, el foco en #g-monto o #g-desc para Compras y el ocultamiento de chips al editar. También pasaron node --check y git diff --check.
 - Falta probar visualmente y de punta a punta en los dos teléfonos. Los cambios siguen sin commit ni publicación.
 
 DESCARTADO
